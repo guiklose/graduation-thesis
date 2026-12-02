@@ -11,7 +11,7 @@
 
 As redes \textit{peer-to-peer} (P2P) estão na computação como conceito e aplicações desde os
 primórdios da ARPANET. Na verdade, a própria ARPANET poderia ser descrita como uma
-rede de comunicação entre nodos - ou “pares” - descentralizada (Crocker, 1969), o
+rede de comunicação entre nós -- ou ``pares'' -- descentralizada \cite{crocker1969}, o
 que se refletiu na própria criação da internet. A internet como conhecemos hoje é
 uma comunicação entre múltiplas máquinas, múltiplos pares, para envio e recebimento
 de recursos. Longe de ser uma novidade recente, o conceito é maduro e fundamenta a
@@ -50,7 +50,7 @@ Esta seção busca formalizar os objetivos do presente trabalho.
 \subsection{Objetivos gerais}
 
 Este trabalho tem como objetivo projetar, implementar e avaliar
-experimentalmente um motor de sincronização de estado descentralizado
+experimentalmente um \textit{framework} de sincronização de estado descentralizado
 (P2P), de baixo nível e agnóstico a domínio, visando garantir a
 consistência eventual forte (\textit{Strong Eventual Consistency}, SEC) em aplicações de tempo real por meio da
 integração de CRDTs e
@@ -60,32 +60,31 @@ ordenação lógica de eventos.
 
 \begin{itemize}
     \item Estudar os fundamentos teóricos de consistência em sistemas
-    distribuídos descentralizados, analisando os conceitos de SEC, CRDTs, relógios lógicos e protocolos de fofoca
-    (\textit{gossip});
+    distribuídos descentralizados, analisando os conceitos de SEC, CRDTs, relógios lógicos e protocolos de \textit{gossip}
+    (fofoca);
 
     \item Analisar os requisitos técnicos e desafios práticos para o
     desenvolvimento de sistemas de alta performance em tempo real, mapeando
     os requisitos de paralelismo, controle de concorrência, latência e
     segurança no ciclo de vida da memória;
 
-    \item Projetar a arquitetura modular de baixo nível do motor de
-    sincronização, definindo os fluxos de entrada e saída de rede
+    \item Projetar a arquitetura modular de baixo nível do \textit{framework}, definindo os fluxos de entrada e saída de rede
     assíncrona, enquadramento (\textit{framing}) de dados, controle de concorrência
     \textit{multi-thread} e o modelo de persistência volátil;
 
-    \item Implementar o \textit{middleware} (motor de sincronização) focando na
+    \item Implementar o \textit{framework} focando na
     performance de execução, empregando mecanismos eficientes de
     serialização de dados (\textit{zero-copy}) e estruturas de dados otimizadas
     para manipulação concorrente;
 
-    \item Desenvolver um protótipo funcional de tempo real (aplicação de
-    PoC) que consuma as interfaces expostas pelo motor,
+    \item Desenvolver uma PoC funcional de tempo real que consuma as
+    interfaces expostas pelo \textit{framework},
     demonstrando na prática o comportamento dinâmico e a natureza
     agnóstica do sistema;
 
     \item Avaliar a solução proposta por meio de testes experimentais,
     analisando métricas de tempo de convergência de réplicas, taxa de
-    transferência de rede (\textit{payload} de fofoca), latência induzida e
+    transferência de rede (\textit{payload} de \textit{gossip}), latência induzida e
     consumo de recursos de processamento e memória;
 
     \item Documentar as limitações de design identificadas, os
@@ -103,28 +102,26 @@ problema prático da engenharia de software distribuída: a viabilidade e os
 desafios de manter estados consistentes em redes de tempo real
 descentralizadas sem coordenação síncrona global. A abordagem adotada é
 experimental, baseada no projeto, desenvolvimento e avaliação empírica de
-um protótipo funcional.
+uma PoC funcional.
 
 Inicialmente, será realizado um estudo teórico aprofundado a respeito das
 bases matemáticas de CRDTs (com foco em \textit{semilattices} superiores e mutações
-baseadas em delta), relógios de Lamport, relógios vetoriais e algoritmos de
-disseminação epidêmica (\textit{gossip protocols}). Além disso, serão revisadas as
+baseadas em delta), relógios de Lamport, relógios vetoriais e protocolos de
+\textit{gossip}. Além disso, serão revisadas as
 bibliotecas e técnicas modernas de programação de \textit{sockets} de rede
 assíncronos e de alta concorrência na linguagem de programação que será
 adotada.
 
-Em seguida, será modelada e documentada a arquitetura lógica do motor de
-sincronização. Esse projeto envolverá o mapeamento das dependências entre
+Em seguida, será modelada e documentada a arquitetura lógica do \textit{framework}. Esse projeto envolverá o mapeamento das dependências entre
 os módulos de rede (camada de transporte), de persistência do estado da
-réplica, de ordenação lógica de eventos e de difusão de atualizações.
+réplica, de ordenação lógica de eventos e de difusão de \textit{deltas}.
 
-Após a etapa de projeto arquitetural, será desenvolvido o motor de
-sincronização (\textit{middleware}) sob uma estrutura \textit{multi-thread} otimizada,
+Após a etapa de projeto arquitetural, será desenvolvido o \textit{framework} sob uma estrutura \textit{multi-thread} otimizada,
 implementando as classes e interfaces correspondentes aos CRDTs e relógios
 lógicos de forma genérica. Concomitantemente, será desenvolvida uma
 aplicação de PoC (como um simulador distribuído simples ou
 um quadro colaborativo interativo) cuja única responsabilidade será
-manipular o estado através do \textit{middleware}, validando sua natureza agnóstica
+manipular o estado através do \textit{framework}, validando sua natureza agnóstica
 a domínio.
 
 Por fim, serão conduzidos testes práticos e ensaios experimentais sob
@@ -143,45 +140,48 @@ esclarece-se nesta seção como ferramentas de Inteligência Artificial (IA)
 foram empregadas na elaboração deste trabalho.
 
 Um assistente de IA (Claude, da Anthropic, operando através da ferramenta
-Claude Code) foi utilizado como apoio em tarefas de natureza instrumental e
-editorial, e não na concepção científica da pesquisa. Especificamente, a
-ferramenta auxiliou:
+Claude Code) foi utilizado como apoio ao longo do desenvolvimento do trabalho.
+Especificamente, a ferramenta auxiliou:
 
 \begin{itemize}
+    \item Na pesquisa bibliográfica e técnica, localizando artigos, documentações
+    oficiais e repositórios de código, e resumindo o funcionamento de protocolos,
+    bibliotecas e ferramentas, sempre com a indicação das fontes consultadas;
+
+    \item Na revisão do texto, apontando imprecisões conceituais e técnicas,
+    erros ortográficos e gramaticais e afirmações sem fonte, e sugerindo
+    correções pontuais e a estruturação de capítulos e tabelas;
+
     \item Na migração do texto deste documento, originalmente redigido pelo
     autor em processador de texto, para o \textit{template} \LaTeX{} da Universidade Federal de Santa Catarina (UFSC) em
     conformidade com as normas da Associação Brasileira de Normas Técnicas (ABNT), preservando o conteúdo e a redação
     originais do autor;
 
-    \item Na configuração do ambiente de desenvolvimento \LaTeX{} local
-    (distribuição TeX Live, editor, extensões) e do fluxo de versionamento
-    do projeto via \texttt{git};
+    \item No uso das ferramentas do \LaTeX{}: configuração do ambiente
+    (distribuição TeX Live, editor, extensões), compilação do documento,
+    formatação das referências bibliográficas no formato BibTeX, inserção dos
+    comandos de citação e organização do repositório do projeto, versionado
+    via \texttt{git};
 
-    \item Na formatação das referências bibliográficas citadas neste
-    capítulo no formato BibTeX e na inserção dos respectivos comandos de
-    citação no texto;
-
-    \item Na organização geral do repositório do projeto, incluindo a
-    remoção de conteúdo de demonstração herdado do \textit{template} original.
+    \item No desenvolvimento do código do protótipo e na discussão de
+    alternativas para a arquitetura do \textit{framework}.
 \end{itemize}
 
-A definição do tema de pesquisa, a revisão da literatura, a redação do
-conteúdo técnico e científico, as decisões metodológicas e as conclusões
-apresentadas ao longo deste trabalho são de autoria e responsabilidade do
-autor. O uso da IA restringiu-se, portanto, a um papel de ferramenta de
-produtividade na produção do documento, análogo ao uso de um editor de
-texto ou de um verificador ortográfico, sem substituir o julgamento
-científico ou a autoria intelectual da pesquisa.
+A definição do tema de pesquisa, a redação do texto, as decisões de
+arquitetura e metodológicas e as conclusões apresentadas ao longo deste
+trabalho são de autoria e responsabilidade do autor. As sugestões da
+ferramenta foram avaliadas pelo autor antes de serem incorporadas, e as
+informações obtidas na pesquisa foram conferidas nas fontes originais.
 
 \section{Organização do trabalho}
 
 Além desta introdução, o restante deste trabalho está organizado da
 seguinte forma: o capítulo de Desenvolvimento apresenta a fundamentação
 teórica sobre consistência em sistemas distribuídos descentralizados --
-CRDTs, relógios lógicos e protocolos de disseminação epidêmica -- seguida
-do projeto da arquitetura modular do motor de sincronização e dos detalhes
+CRDTs, relógios lógicos e protocolos de \textit{gossip} -- seguida
+do projeto da arquitetura modular do \textit{framework} e dos detalhes
 de sua implementação, com foco em desempenho e concorrência. Em seguida, é
-apresentado o protótipo de PoC desenvolvido sobre o motor, e
+apresentada a PoC desenvolvida sobre o \textit{framework}, e
 a avaliação experimental conduzida sobre ele, caracterizando métricas de
 convergência, latência, tráfego de rede e consumo de recursos sob
 diferentes cenários de carga. Por fim, o capítulo de Conclusão retoma os

@@ -4,7 +4,7 @@
 
 As redes P2P estão na computação como conceito e aplicações desde os
 primórdios da ARPANET. Na verdade, a própria ARPANET poderia ser descrita
-como uma rede de comunicação entre nodos -- ou ``pares'' -- descentralizada
+como uma rede de comunicação entre nós -- ou ``pares'' -- descentralizada
 \cite{crocker1969}, o que se refletiu na própria criação da internet. A
 internet como é conhecida hoje é uma comunicação entre múltiplas máquinas,
 múltiplos pares, para envio e recebimento de recursos. Longe de ser uma
@@ -26,7 +26,7 @@ Redes P2P trocam mensagens para definir qual a versão ``correta''
 da internet, milhões de novas máquinas começaram a processar, enviar e
 receber esses pacotes/informações a todo momento. Isso, na época, foi um
 grande problema relacionado à descoberta e busca de recursos entre os
-nodos, saber onde o recurso ou arquivo estava para fazer o \textit{upload} ou
+nós, saber onde o recurso ou arquivo estava para fazer o \textit{upload} ou
 \textit{download} \cite{ripeanu2001}.
 
 Naquela época, muitas residências tinham altas -- para a época -- taxas de
@@ -84,7 +84,7 @@ cliente-servidor na distribuição desses arquivos, na época, pesados. Por
 exemplo, para uma empresa distribuir um vídeo de 1 Terabyte de dados, seria
 necessário 1 Terabyte de \textit{egress bandwidth} dos \textit{data centers}. Com o Napster
 essa infraestrutura de rede, hardware e conexão é repassada para os
-próprios usuários da rede, os nodos ou \textit{peers}. Os usuários que querem baixar
+próprios usuários da rede, os nós ou \textit{peers}. Os usuários que querem baixar
 um determinado arquivo fazem essa busca pela rede até encontrar alguém o
 servindo. A partir disso, cria-se uma conexão entre os dois, onde os
 recursos computacionais de ambos são usados para o compartilhamento,
@@ -106,7 +106,7 @@ pesquisava em suas tabelas pelo índice e retornava uma lista contando IPs
 de usuários que estavam provendo aquele conteúdo e suas velocidades de
 conexão (\textit{upload} e \textit{download}). Assim que o usuário escolhia a fonte, a
 conexão entre ele e o servidor central acabava e começava a conexão TCP
-direta entre os nodos/\textit{peers}. O arquivo requerido pelo usuário consumidor
+direta entre os nós. O arquivo requerido pelo usuário consumidor
 era, então, enviado do usuário provedor para o seu computador. Embora o
 problema do gargalo tenha sido resolvido, dois pontos fracos principais
 finalizaram as operações do Napster em 2001:
@@ -131,8 +131,8 @@ servidor central), como ficou conhecida posteriormente, surgiram protocolos
 \cite{ripeanu2001}. Redes P2P de segunda geração são marcadas,
 principalmente, pela eliminação do servidor central usando \textit{flooding} de
 mensagens, não existia servidor central nem tabela de índice. Quando um
-\textit{peer} quer um arquivo, ele envia mensagens diretamente para seus nodos
-vizinhos, que fazem o mesmo, consecutivamente, até o nodo detentor do
+nó quer um arquivo, ele envia mensagens diretamente para seus nós
+vizinhos, que fazem o mesmo, consecutivamente, até o nó detentor do
 arquivo ser encontrado. Uma vez encontrado, uma conexão direta é
 estabelecida entre ambos para \textit{upload} ou \textit{download} do arquivo, a depender da
 ponta. O claro gargalo é o \textit{flooding}, ou inundação, de mensagens na rede,
@@ -156,7 +156,7 @@ criando-se um caminho muito mais direto até achar a casa correta.
 As redes P2P de terceira geração, criadas por Bram Cohen em 2001, foram
 popularizadas por clientes de soluções como utorrent \cite{cohen2003}. O
 BitTorrent revolucionou a transferência de dados ao abandonar o modelo
-vigente, o qual enviava arquivos inteiros de um nodo a outro. A
+vigente, o qual enviava arquivos inteiros de um nó a outro. A
 fragmentação em blocos, ou \textit{pieces}, é definida pela divisão em pequenos
 blocos, um usuário não precisa esperar o \textit{download} terminar para começar a
 enviar dados. Enquanto baixa o bloco B de usuário 1, envia o bloco A que já
@@ -249,13 +249,13 @@ Para implementar essa relação, Lamport propôs os relógios lógicos. Cada nó
 incrementado na realização de um evento, garantindo a causalidade localmente \cite{lamport1978}. Porém, esse número precisa ser anexado ao
 envio de mensagens e, ao receber mensagens, o nó precisa atualizar seu relógio com o valor máximo entre o recebido e o interno,
 acrescido de 1. A limitação dessa solução é que, se $a \rightarrow b$, então $L(a) < L(b)$, mas o inverso não é garantido:
-torna-se impossível distinguir, apenas pelos relógios, eventos causalmente relacionados de eventos concorrentes entre diferentes nodos \cite{fidge1988,mattern1989}.
+torna-se impossível distinguir, apenas pelos relógios, eventos causalmente relacionados de eventos concorrentes entre diferentes nós \cite{fidge1988,mattern1989}.
 
 Para resolver as limitações dos relógios de Lamport, foram propostos os \textit{Vector Clocks} (VC) \cite{fidge1988,mattern1989}. Cada nó mantém
 um vetor de inteiros, com tamanho igual ao número de nós na rede. Cada posição do vetor representa o contador lógico de cada nó. Ao realizar
 um evento local, o nó incrementa sua própria posição no vetor. Ao enviar uma mensagem, o nó anexa seu vetor atual. Ao receber uma mensagem,
 o nó atualiza seu vetor tomando o máximo, posição a posição, entre seu vetor e o vetor recebido e, em seguida, incrementa sua própria posição, garantindo a preservação da causalidade entre eventos concorrentes.
-Isso garante uma ordem parcial de causalidade entre os eventos de múltiplos nodos, direta ou indiretamente:
+Isso garante uma ordem parcial de causalidade entre os eventos de múltiplos nós, direta ou indiretamente:
 \begin{itemize}
     \item Se $a \rightarrow b$ pelas duas primeiras regras da relação \textit{Happened-Before}, então B é diretamente dependente de A.
     \item Se $a \rightarrow c$ e $c \rightarrow b$, então B é indiretamente dependente de A.
@@ -274,13 +274,13 @@ de dados em tempo real enfrenta o dilema da divergência de dados. Uma dada
 informação, alterada por dois usuários ao mesmo tempo, precisa ser
 sincronizada não só por ambos, mas também por toda a rede, que também pode
 estar alterando outros dados paralelamente. A latência e a ordenação dos
-fatos podem levar nodos distintos a terem versões diferentes da realidade,
+fatos podem levar nós distintos a terem versões diferentes da realidade,
 o que pode ser contornado com a reintrodução de um servidor central
 \cite{tanenbaumvansteen2007}. O problema é o custo com isso
 atrelado, isto é, a reintrodução, também, de um SPOF.
 
 Os relógios lógicos vistos anteriormente permitem identificar a ordem causal e a concorrência entre eventos, mas não resolvem
-o conflito em si. Para garantir uma consistência forte, os nodos precisariam se coordenar, por meio de consenso ou de uma
+o conflito em si. Para garantir uma consistência forte, os nós precisariam se coordenar, por meio de consenso ou de uma
 ordenação total das operações, aguardando a confirmação dos demais antes de aplicar cada alteração. Em redes com latências
 variáveis, essa espera se torna muito longa, destruindo a disponibilidade do sistema.
 
@@ -289,16 +289,16 @@ Lynch em 2002 \cite{gilbertlynch2002}, descreve o dilema da
 consistência em sistemas distribuídos. Ele afirma que é impossível para um sistema distribuído fornecer
 simultaneamente mais de duas das três garantias: consistência (\textit{Consistency}, C), disponibilidade (\textit{Availability}, A) e tolerância a partições (\textit{Partition tolerance}, P).
 Para o caso das redes P2P, nas quais partições de rede são inevitáveis (P), a escolha, durante uma partição, é entre a consistência
-forte (C) e a disponibilidade (A) \cite{brewer2012}. A escolha de A garante a usabilidade pelo usuário, mas permite que os nodos
+forte (C) e a disponibilidade (A) \cite{brewer2012}. A escolha de A garante a usabilidade pelo usuário, mas permite que os nós
 divirjam temporariamente. Já a escolha de C garante o uso correto da rede, mas torna a experiência lenta
 ou indisponível. Mesmo na ausência de partições, há uma segunda troca, entre latência (\textit{Latency}, L) e consistência (C), formalizada
 pelo modelo PACELC \cite{abadi2012}, que é justamente o cenário de redes P2P com latências variáveis.
 
 Em aplicações colaborativas em tempo real, costuma-se optar por AP, ou seja, a disponibilidade e tolerância a partições. Para lidar
-com a consistência, adota-se a consistência eventual (\textit{Eventual Consistency}, EC), que garante que todos os nodos eventualmente convergirão para o mesmo
+com a consistência, adota-se a consistência eventual (\textit{Eventual Consistency}, EC), que garante que todos os nós eventualmente convergirão para o mesmo
 estado final, desde que não haja novas atualizações \cite{vogels2009}. A SEC vai além: quaisquer
 réplicas que tenham recebido o mesmo conjunto de atualizações estão imediatamente no mesmo estado, sem necessidade de reversões
-ou de coordenação entre os nodos \cite{shapiro2011}. Para isso, são utilizadas estruturas de
+ou de coordenação entre os nós \cite{shapiro2011}. Para isso, são utilizadas estruturas de
 dados específicas, como os CRDTs \cite{shapiro2011}, que permitem a resolução de
 conflitos de forma descentralizada e sem a necessidade de um servidor central.
 
@@ -310,7 +310,7 @@ forte, disponibilidade e tolerância a partições simultaneamente. O OT era dir
 algoritmos de consenso tradicionais como Paxos \cite{lamport1998} e \textit{locks} forçavam os nós a conversarem entre si, prejudicando a disponibilidade
 e a latência das soluções. A resolução veio, novamente, mudando a estratégia de pensamento.
 
-Em vez de forçar a rede a concordar sobre a ordem de mensagens, a ideia era atribuir na própria estrutura de dados a capacidade e regras de fusão
+Em vez de forçar a rede a concordar sobre a ordem de mensagens, a ideia era atribuir na própria estrutura de dados a capacidade e regras de \textit{merge}
 fundamentadas em propriedades algébricas. Garantindo isso, a ordem em que as mensagens chegavam pela rede parava de importar \cite{shapiro2011}. As três
 propriedades fundamentais são a comutatividade, associatividade e a idempotência.
 
@@ -320,7 +320,7 @@ garante que a aplicação de uma alteração que o nó já possui não alterará
 
 Essas propriedades não surgem por acaso. Nos CRDTs baseados em estado, os estados possíveis de uma réplica formam um semirreticulado
 superior (\textit{join-semilattice}), ou seja, um conjunto parcialmente ordenado no qual quaisquer dois estados possuem um supremo
-(\textit{least upper bound}), o menor estado que contém ambos. A operação de fusão (\textit{merge}) de dois estados é justamente esse supremo,
+(\textit{least upper bound}), o menor estado que contém ambos. A operação de \textit{merge} de dois estados é justamente esse supremo,
 que, por definição, é comutativo, associativo e idempotente. Além disso, cada alteração local só pode fazer o estado ``crescer'' nessa ordem,
 nunca retroceder \cite{shapiro2011}.
 
@@ -330,8 +330,8 @@ provando que era possível alcançar a SEC em sistemas distribuídos descentrali
 
 Após a proposição de Shapiro, os CRDTs viraram objeto de estudo, assim como as primeiras redes P2P. Shapiro e sua equipe definiram duas abordagens equivalentes, já que uma consegue emular a outra
 \cite{shapiro2011}, e, anos depois, uma terceira foi proposta. A primeira, os \textit{State-based} CRDTs, ou CvRDTs (\textit{Convergent Replicated
-Data Types}), foi uma abordagem intuitiva, na qual, a cada alteração, o estado inteiro do CRDT era enviado para os demais nodos, que o fundiam
-com seu estado local por meio do \textit{merge}. Algo muito resiliente, pois, graças à idempotência, a rede podia perder, duplicar ou reordenar
+Data Types}), foi uma abordagem intuitiva, na qual, a cada alteração, o estado inteiro do CRDT era enviado para os demais nós, que faziam o \textit{merge}
+dele com seu estado local. Algo muito resiliente, pois, graças à idempotência, a rede podia perder, duplicar ou reordenar
 mensagens sem prejudicar a convergência. A desvantagem clara é o uso de largura de banda, um \textit{overhead} gigantesco a depender do tamanho do CRDT.
 
 A segunda, os \textit{Operation-based} CRDTs, ou CmRDTs (\textit{Commutative Replicated Data Types}), enviava apenas a operação realizada,
@@ -342,8 +342,8 @@ a complexidade na camada de rede do sistema \cite{shapiro2011comprehensive}.
 
 A terceira, os \textit{Delta-State} CRDTs, surgiu anos depois como um meio termo entre as duas abordagens anteriores. Em vez de enviar o estado inteiro (um grande peso para a rede, mas alta
 resiliência de consistência) ou apenas a operação (um peso baixo para a rede, mas alta complexidade de entrega), o \textit{Delta-State} CRDT envia apenas o \textit{delta}, ou seja,
-a diferença entre o estado anterior e o estado atual. Os \textit{deltas} também são elementos do semirreticulado, podendo ser agrupados e fundidos
-entre si antes do envio. Isso reduz o \textit{overhead} de largura de banda, mantendo a resiliência de consistência, pois o \textit{delta} é aplicado
+a diferença entre o estado anterior e o estado atual. Os \textit{deltas} também são elementos do semirreticulado, podendo ser agrupados por meio de \textit{merge}
+antes do envio. Isso reduz o \textit{overhead} de largura de banda, mantendo a resiliência de consistência, pois o \textit{delta} é aplicado
 no estado local do nó pelo mesmo \textit{merge}. Ainda assim, para preservar a causalidade, é necessário um protocolo de sincronização entre os nós
 (\textit{anti-entropy}), garantindo que todos eventualmente convergirão para o mesmo estado final \cite{almeida2018}.
 
@@ -371,7 +371,7 @@ de arquivamento, roteamento e auxílio às conexões ponto a ponto.
 
 Conciliar a ``independência da rede'' com a ``colaboração contínua'' é uma batalha desafiadora em sistemas distribuídos, uma
 vez que, \textit{offline}, os estados e ramificações divergem. \citeonline{kleppmann2019} apontam os CRDTs como a base mais promissora para
-conciliar esses dois ``ideais'', pois garantem a SEC ao mesclar (\textit{merge}) alterações locais de forma determinística quando
+conciliar esses dois ``ideais'', pois garantem a SEC ao fazer o \textit{merge} das alterações locais de forma determinística quando
 a rede é restabelecida, ainda que existam desafios em aberto.
 
 O paradigma \textit{Local-First} traz consigo uma discussão antiga sobre soberania de dados. No modelo estabelecido, o usuário tem, supostamente,
