@@ -3,25 +3,25 @@
 \phantomsection
 
 A sincronização de dados entre múltiplos nós sem um servidor central capaz de verificar sua validade é um desafio significativo.
-Para abordar esse problema, o trabalho propõe um motor de sincronização agnóstico de domínio, acompanhado de uma prova de conceito (PoC, \textit{Proof of Concept})
+Para abordar esse problema, o trabalho propõe um motor de sincronização agnóstico de domínio, acompanhado de uma PoC
 utilizando mapas como exemplo de aplicação. A abordagem traça uma linha divisória entre o \textit{framework} de sincronização extensível e a aplicação específica que o
 implementa, permitindo uma análise mais clara das funcionalidades e limitações de cada componente. O objetivo é demonstrar a viabilidade do motor em um cenário prático,
-mas também fornecer uma sólida base (como \textit{framework}) para futuras aplicações que necessitem de consistência eventual forte (\textit{Strong Eventual Consistency}, SEC) em ambientes distribuídos.
+mas também fornecer uma sólida base (como \textit{framework}) para futuras aplicações que necessitem de SEC em ambientes distribuídos.
 
 Um cenário de uso do \textit{framework} pode ser pensado na ótica de um desenvolvedor e de um usuário da aplicação desse desenvolvedor. O desenvolvedor se utiliza do \textit{framework} para criar uma aplicação capaz de comunicar-se em uma rede
-P2P, Local-First e com consistência eventual forte. Sua aplicação é uma ferramenta de colaboração em tempo real, como um editor de arquivos. Esse desenvolvedor consegue usar um CRDT oferecido pelo \textit{framework} para sincronizar \textit{strings} e implementar
+P2P, \textit{Local-First} e com SEC. Sua aplicação é uma ferramenta de colaboração em tempo real, como um editor de arquivos. Esse desenvolvedor consegue usar um CRDT oferecido pelo \textit{framework} para sincronizar \textit{strings} e implementar
 rapidamente a parte do aplicativo. O usuário final interage com essa aplicação como se fosse um editor colaborativo centralizado; nada é perceptível de seu lado. O real valor está na escalabilidade, robustez e
 resiliência do motor de sincronização, que permite que a aplicação funcione mesmo em condições adversas, como falhas de rede, sem depender de servidores centrais.
 
 Embora o cenário anterior seja mais trivial, a aplicação usada como estudo de caso do motor de sincronização desse trabalho é baseada em mapas, uma escolha feita devido à maior complexidade dos dados geoespaciais em comparação com tipos mais
 primitivos, como inteiros ou \textit{strings}. Dados geoespaciais envolvem coordenadas, atributos, informações de autoria e outros metadados que tornam a sincronização mais desafiadora, especialmente
-quando múltiplos usuários podem editar o mesmo ponto geográfico simultaneamente. A edição concorrente dos dados geoespaciais levanta questões sobre como resolver conflitos e garantir a consistência
-eventual forte (SEC) dos dados. Por exemplo, se um usuário move um \textit{pin} enquanto outro usuário o remove, sem que um saiba da alteração do outro, o motor precisa decidir se o \textit{pin} continua existindo na nova posição ou desaparece, e
+quando múltiplos usuários podem editar o mesmo ponto geográfico simultaneamente. A edição concorrente dos dados geoespaciais levanta questões sobre como resolver conflitos e garantir a
+SEC dos dados. Por exemplo, se um usuário move um \textit{pin} enquanto outro usuário o remove, sem que um saiba da alteração do outro, o motor precisa decidir se o \textit{pin} continua existindo na nova posição ou desaparece, e
 todos os nós devem chegar à mesma decisão. Além disso, mapas são amplamente utilizados em aplicações em tempo real, como sistemas de navegação (Google Maps), plataformas colaborativas e
-jogos online (Pokémon Go). A escolha de mapas também se conecta com o JupyterGIS (capítulo 3) \cite{jupytergis}, que é uma ferramenta colaborativa baseada em servidor, destacando a diferença entre abordagens centralizadas e
+jogos \textit{online} (Pokémon Go). A escolha de mapas também se conecta com o JupyterGIS (capítulo 3) \cite{jupytergis}, que é uma ferramenta colaborativa baseada em servidor, destacando a diferença entre abordagens centralizadas e
 descentralizadas na sincronização de dados geoespaciais. Note que, mesmo com a complexidade adicional do CRDT na parte do desenvolvimento, o usuário continua recebendo os mesmos benefícios de escalabilidade, disponibilidade e resiliência anteriores.
 
-O estudo de caso tem um contexto definido, centrado no campus Trindade da Universidade Federal de Santa Catarina (UFSC). A área de interesse é delimitada por uma \textit{bounding box} extraída do OpenStreetMap, formando um quadrado de aproximadamente 1,4 km de lado.
+O estudo de caso tem um contexto definido, centrado no campus Trindade da UFSC. A área de interesse é delimitada por uma \textit{bounding box} extraída do OpenStreetMap, formando um quadrado de aproximadamente 1,4 km de lado.
 Para facilitar a organização e sincronização dos dados geoespaciais, o campus foi dividido em uma grade 3x3, resultando em nove seções (A1 a C3), cada uma com cerca de 467 metros de lado. % REVISAR na próxima entrega: as frases abaixo descrevem o estado atual do protótipo (Web Mercator, assinatura apenas visual).
 Essa divisão foi implementada utilizando o sistema
 de projeção Web Mercator, garantindo que as seções sejam representadas como quadrados no mapa. A interface da aplicação permite que os nós assinem seções específicas, e a proposta é que cada seção seja a unidade de divisão do estado.
@@ -31,13 +31,13 @@ uma abordagem flexível e colaborativa na sincronização de informações geoes
 Esse limite geográfico do campus foi escolhido por ser uma área conhecida e contida, facilitando a coleta de dados e os testes do capítulo 6. A divisão em seções permite uma melhor visualização
 por parte do leitor e de possíveis estudantes interessados em replicar o estudo de caso, além de fornecer um contexto claro para a análise das funcionalidades do motor de sincronização.
 
-O modelo dos dados a serem sincronizados na prova de conceito contém informações sobre \textit{pins}, marcadores geoespaciais contendo metadados como longitude, latitude, seção, autor e data de criação, conforme a Tabela~\ref{tab:modelo-pin}.
+O modelo dos dados a serem sincronizados na PoC contém informações sobre \textit{pins}, marcadores geoespaciais contendo metadados como longitude, latitude, seção, autor e data de criação, conforme a Tabela~\ref{tab:modelo-pin}.
 As operações atualmente implementadas incluem adicionar, remover e limpar \textit{pins}, enquanto funcionalidades como mover e editar ainda não foram desenvolvidas. Uma vez definido o tipo dos dados, os CRDTs podem ser
 ajustados para suportar as operações necessárias, garantindo que a sincronização entre os nós seja eficiente e consistente.
 
 \begin{table}[htb]
     \centering
-    \caption{Campos de um \textit{pin} na prova de conceito}
+    \caption{Campos de um \textit{pin} na PoC}
     \label{tab:modelo-pin}
     \begin{tabular}{|p{0.16\textwidth}|p{0.20\textwidth}|p{0.54\textwidth}|}
         \hline
@@ -54,7 +54,7 @@ ajustados para suportar as operações necessárias, garantindo que a sincroniza
 
 A partir desses cenários, o \textit{framework} deve atender requisitos funcionais e não funcionais específicos. Entre os requisitos funcionais, destacam-se a capacidade de criar,
 editar, remover e mover dados, garantindo que essas alterações sejam propagadas para todos os nós interessados naqueles dados. Quanto aos requisitos não funcionais, o motor deve operar
-sem a necessidade de um servidor central de dados, permitindo que funcione \textit{offline}, um dos ideais do Local-First, e que as alterações feitas localmente sejam sincronizadas posteriormente.
+sem a necessidade de um servidor central de dados, permitindo que funcione \textit{offline}, um dos ideais do \textit{Local-First}, e que as alterações feitas localmente sejam sincronizadas posteriormente.
 Além disso, deve executar principalmente em computadores, como um processo comum, oferecendo suporte secundário a navegadores \textit{web}, e ser resiliente a nós que entram e saem da rede e ao aumento do número de nós, mantendo a convergência dos dados distribuídos.
 Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá como critério de avaliação no capítulo 6, onde serão analisadas as capacidades do motor em atender às demandas propostas.
 
@@ -71,7 +71,7 @@ Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá com
         RF04 & Mover um dado e propagar a nova posição & T1 (convergência) e T2 (\textit{merge} com CRDT) \\ \hline
         RNF01 & Operar sem servidor central de dados & Arquitetura: nenhum nó armazena os dados de forma especial (capítulo 5) \\ \hline
         RNF02 & Funcionar \textit{offline} e sincronizar as alterações locais posteriormente & T5 (nó \textit{offline} que reconecta) \\ \hline
-        RNF03 & Executar em computadores como processo comum, com suporte secundário a navegadores \textit{web} & Execução dos testes em máquinas da UFSC; navegadores na prova de conceito \\ \hline
+        RNF03 & Executar em computadores como processo comum, com suporte secundário a navegadores \textit{web} & Execução dos testes em máquinas da UFSC; navegadores na PoC \\ \hline
         RNF04 & Tolerar nós entrando e saindo da rede, mantendo a convergência dos dados & T4 (entrada e saída de nós) \\ \hline
         RNF05 & Manter a convergência com o aumento do número de nós & T3 (escalabilidade) \\ \hline
     \end{tabular}
@@ -80,12 +80,12 @@ Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá com
 
 Os testes indicados na Tabela~\ref{tab:requisitos} são os principais previstos para o capítulo 6. Outros testes poderão ser incluídos conforme o desenvolvimento do motor.
 
-Alguns conceitos fundamentais são retomados aqui para contextualizar a prova de conceito. Entre eles, destacam-se os CRDTs de estado e de delta, os relógios lógicos e o conceito
-de consistência eventual forte (SEC), discutidos no capítulo 2, além dos mecanismos de \textit{anti-entropy} e dos protocolos de \textit{gossip}/\textit{pubsub}, utilizados na arquitetura do capítulo 5. A terminologia utilizada
+Alguns conceitos fundamentais são retomados aqui para contextualizar a PoC. Entre eles, destacam-se os CRDTs de estado e de delta, os relógios lógicos e o conceito
+de SEC, discutidos no capítulo 2, além dos mecanismos de \textit{anti-entropy} e dos protocolos de \textit{gossip}/\textit{pubsub}, utilizados na arquitetura do capítulo 5. A terminologia utilizada
 inclui "nó" ou "par", onde cada nó atua como um \textit{servent}, desempenhando funções tanto de cliente quanto de servidor \cite{schollmeier2001}. O \textit{relay}, por sua vez,
 é necessário apenas quando há navegadores na rede: é um nó de \textit{bootstrap} que não armazena dados, mas facilita a descoberta e a conexão entre eles, já que navegadores não aceitam conexões de entrada.
 
 O trabalho segue algumas premissas e limitações que definem seu escopo. Controle de acesso e autenticação, segurança contra nós maliciosos (\textit{Byzantine Fault Tolerance}) e escalabilidade para milhares de nós estão fora do
-escopo, assim como a criação de uma aplicação de produção. O foco é validar o motor de sincronização em um cenário controlado, com um número limitado de nós, utilizando a prova de conceito como ferramenta de avaliação.
+escopo, assim como a criação de uma aplicação de produção. O foco é validar o motor de sincronização em um cenário controlado, com um número limitado de nós, utilizando a PoC como ferramenta de avaliação.
 Os nós rodam em máquinas que conseguem se conectar entre si na rede. Navegadores têm suporte previsto no \textit{framework}, mas dependem de um \textit{relay} acessível, WebRTC e IndexedDB. Além disso, assume-se que os relógios
 físicos das máquinas não são confiáveis, justificando o uso de relógios lógicos para a sincronização de dados.

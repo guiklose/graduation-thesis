@@ -9,7 +9,7 @@
 \chapter{\lang{Introduction}{Introdução}}
 \phantomsection
 
-As redes Peer-to-peer estão na computação como conceito e aplicações desde os
+As redes \textit{peer-to-peer} (P2P) estão na computação como conceito e aplicações desde os
 primórdios da ARPANET. Na verdade, a própria ARPANET poderia ser descrita como uma
 rede de comunicação entre nodos - ou “pares” - descentralizada (Crocker, 1969), o
 que se refletiu na própria criação da internet. A internet como conhecemos hoje é
@@ -17,19 +17,19 @@ uma comunicação entre múltiplas máquinas, múltiplos pares, para envio e rec
 de recursos. Longe de ser uma novidade recente, o conceito é maduro e fundamenta a
 comunicação entre sistemas desde a década de 1960.
 
-O conceito evoluiu ao longo de três grandes gerações de redes peer-to-peer, sempre
+O conceito evoluiu ao longo de três grandes gerações de redes P2P, sempre
 adicionando ou melhorando a solução anterior. Na primeira geração houve a primeira
 grande implementação dessa arquitetura para resolver o problema de transferência de
 mídias digitais, ainda com servidores centrais direcionando o tráfego com tabelas de
 índices. A segunda geração verdadeiramente descentralizou a rede, não dependendo mais
 de nenhum servidor central. Então, a terceira geração de redes eliminou os principais
-problemas de flooding, introduziu o upload em chunks e muitos outros problemas de suas
+problemas de \textit{flooding}, introduziu o \textit{upload} em \textit{chunks} e muitos outros problemas de suas
 antecessoras, se tornando um sucesso global.
 
 Entretanto, essa evolução se restringiu ao envio de arquivos estáticos. Arquivos nunca
-mudam entre um envio e outro, uma música sempre será o mesmo file, terá o mesmo hash, os
+mudam entre um envio e outro, uma música sempre será o mesmo \textit{file}, terá o mesmo \textit{hash}, os
 mesmos metadados. Para as aplicações do mundo moderno, pautadas no envio e
-recebimento massivo de dados de aplicações em tempo real, as redes peer-to-peer
+recebimento massivo de dados de aplicações em tempo real, as redes P2P
 enfrentam um novo grande desafio: a sincronização de dados em tempo real.
 
 Como uma alternativa para superar essas limitações sem recorrer ao modelo
@@ -37,9 +37,9 @@ cliente-servidor, este trabalho propõe o desenvolvimento e análise de um
 Motor de Sincronização Descentralizada para Aplicações em Tempo Real. Para
 fundamentar e resolver o conflito de divergência sem autoridade central, o
 motor utiliza estruturas de dados específicas para consistência eventual,
-como Conflict-free Replicated Data Types (CRDTs) \cite{shapiro2011}. Para
+como os Tipos de Dados Replicados Livres de Conflitos (\textit{Conflict-free Replicated Data Types}, CRDTs) \cite{shapiro2011}. Para
 validar e avaliar o desempenho da solução em termos de latência,
-resiliência e concorrência, é desenvolvida uma Proof of Concept (PoC)
+resiliência e concorrência, é desenvolvida uma prova de conceito (\textit{Proof of Concept}, PoC)
 focada na sincronização espacial de mapas interativos entre múltiplos
 usuários simultâneos.
 
@@ -51,18 +51,17 @@ Esta seção busca formalizar os objetivos do presente trabalho.
 
 Este trabalho tem como objetivo projetar, implementar e avaliar
 experimentalmente um motor de sincronização de estado descentralizado
-(Peer-to-Peer), de baixo nível e agnóstico a domínio, visando garantir a
-Consistência Eventual Forte (SEC) em aplicações de tempo real por meio da
-integração de Tipos de Dados Replicados Livres de Conflitos (CRDTs) e
+(P2P), de baixo nível e agnóstico a domínio, visando garantir a
+consistência eventual forte (\textit{Strong Eventual Consistency}, SEC) em aplicações de tempo real por meio da
+integração de CRDTs e
 ordenação lógica de eventos.
 
 \subsection{Objetivos específicos}
 
 \begin{itemize}
     \item Estudar os fundamentos teóricos de consistência em sistemas
-    distribuídos descentralizados, analisando os conceitos de Consistência
-    Eventual Forte (SEC), Tipos de Dados Replicados Livres de Conflitos
-    (CRDTs), relógios lógicos e protocolos de fofoca (gossip);
+    distribuídos descentralizados, analisando os conceitos de SEC, CRDTs, relógios lógicos e protocolos de fofoca
+    (\textit{gossip});
 
     \item Analisar os requisitos técnicos e desafios práticos para o
     desenvolvimento de sistemas de alta performance em tempo real, mapeando
@@ -71,22 +70,22 @@ ordenação lógica de eventos.
 
     \item Projetar a arquitetura modular de baixo nível do motor de
     sincronização, definindo os fluxos de entrada e saída de rede
-    assíncrona, enquadramento (framing) de dados, controle de concorrência
-    multi-thread e o modelo de persistência volátil;
+    assíncrona, enquadramento (\textit{framing}) de dados, controle de concorrência
+    \textit{multi-thread} e o modelo de persistência volátil;
 
-    \item Implementar o middleware (motor de sincronização) focando na
+    \item Implementar o \textit{middleware} (motor de sincronização) focando na
     performance de execução, empregando mecanismos eficientes de
-    serialização de dados (zero-copy) e estruturas de dados otimizadas
+    serialização de dados (\textit{zero-copy}) e estruturas de dados otimizadas
     para manipulação concorrente;
 
     \item Desenvolver um protótipo funcional de tempo real (aplicação de
-    prova de conceito) que consuma as interfaces expostas pelo motor,
+    PoC) que consuma as interfaces expostas pelo motor,
     demonstrando na prática o comportamento dinâmico e a natureza
     agnóstica do sistema;
 
     \item Avaliar a solução proposta por meio de testes experimentais,
     analisando métricas de tempo de convergência de réplicas, taxa de
-    transferência de rede (payload de fofoca), latência induzida e
+    transferência de rede (\textit{payload} de fofoca), latência induzida e
     consumo de recursos de processamento e memória;
 
     \item Documentar as limitações de design identificadas, os
@@ -107,10 +106,10 @@ experimental, baseada no projeto, desenvolvimento e avaliação empírica de
 um protótipo funcional.
 
 Inicialmente, será realizado um estudo teórico aprofundado a respeito das
-bases matemáticas de CRDTs (com foco em semilattices superiores e mutações
+bases matemáticas de CRDTs (com foco em \textit{semilattices} superiores e mutações
 baseadas em delta), relógios de Lamport, relógios vetoriais e algoritmos de
-disseminação epidêmica (gossip protocols). Além disso, serão revisadas as
-bibliotecas e técnicas modernas de programação de sockets de rede
+disseminação epidêmica (\textit{gossip protocols}). Além disso, serão revisadas as
+bibliotecas e técnicas modernas de programação de \textit{sockets} de rede
 assíncronos e de alta concorrência na linguagem de programação que será
 adotada.
 
@@ -120,12 +119,12 @@ os módulos de rede (camada de transporte), de persistência do estado da
 réplica, de ordenação lógica de eventos e de difusão de atualizações.
 
 Após a etapa de projeto arquitetural, será desenvolvido o motor de
-sincronização (middleware) sob uma estrutura multi-thread otimizada,
+sincronização (\textit{middleware}) sob uma estrutura \textit{multi-thread} otimizada,
 implementando as classes e interfaces correspondentes aos CRDTs e relógios
 lógicos de forma genérica. Concomitantemente, será desenvolvida uma
-aplicação de prova de conceito (como um simulador distribuído simples ou
+aplicação de PoC (como um simulador distribuído simples ou
 um quadro colaborativo interativo) cuja única responsabilidade será
-manipular o estado através do middleware, validando sua natureza agnóstica
+manipular o estado através do \textit{middleware}, validando sua natureza agnóstica
 a domínio.
 
 Por fim, serão conduzidos testes práticos e ensaios experimentais sob
@@ -150,8 +149,8 @@ ferramenta auxiliou:
 
 \begin{itemize}
     \item Na migração do texto deste documento, originalmente redigido pelo
-    autor em processador de texto, para o template \LaTeX{} da UFSC em
-    conformidade com as normas ABNT, preservando o conteúdo e a redação
+    autor em processador de texto, para o \textit{template} \LaTeX{} da Universidade Federal de Santa Catarina (UFSC) em
+    conformidade com as normas da Associação Brasileira de Normas Técnicas (ABNT), preservando o conteúdo e a redação
     originais do autor;
 
     \item Na configuração do ambiente de desenvolvimento \LaTeX{} local
@@ -163,7 +162,7 @@ ferramenta auxiliou:
     citação no texto;
 
     \item Na organização geral do repositório do projeto, incluindo a
-    remoção de conteúdo de demonstração herdado do template original.
+    remoção de conteúdo de demonstração herdado do \textit{template} original.
 \end{itemize}
 
 A definição do tema de pesquisa, a revisão da literatura, a redação do
@@ -182,7 +181,7 @@ teórica sobre consistência em sistemas distribuídos descentralizados --
 CRDTs, relógios lógicos e protocolos de disseminação epidêmica -- seguida
 do projeto da arquitetura modular do motor de sincronização e dos detalhes
 de sua implementação, com foco em desempenho e concorrência. Em seguida, é
-apresentado o protótipo de prova de conceito desenvolvido sobre o motor, e
+apresentado o protótipo de PoC desenvolvido sobre o motor, e
 a avaliação experimental conduzida sobre ele, caracterizando métricas de
 convergência, latência, tráfego de rede e consumo de recursos sob
 diferentes cenários de carga. Por fim, o capítulo de Conclusão retoma os

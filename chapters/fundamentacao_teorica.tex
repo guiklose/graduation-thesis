@@ -2,9 +2,7 @@
 \chapter{\lang{Theoretical Background}{Fundamentação Teórica}}
 \phantomsection
 
-\section{Evolução Histórica das Arquiteturas Distribuídas e do Modelo P2P}
-
-As redes \textit{Peer-to-peer} estão na computação como conceito e aplicações desde os
+As redes P2P estão na computação como conceito e aplicações desde os
 primórdios da ARPANET. Na verdade, a própria ARPANET poderia ser descrita
 como uma rede de comunicação entre nodos -- ou ``pares'' -- descentralizada
 \cite{crocker1969}, o que se refletiu na própria criação da internet. A
@@ -20,22 +18,22 @@ história da humanidade. Nesse aspecto, um modelo vigorou, dominou e se
 consolidou como o padrão desse novo ambiente: o modelo cliente-servidor
 \cite{fieldingtaylor2000,tanenbaumvansteen2007}. Para entender os
 principais motivos do sucesso desse novo modelo, é preciso repensar algumas
-características das redes \textit{peer-to-peer} que precisariam ser adaptadas para
+características das redes P2P que precisariam ser adaptadas para
 essa nova realidade.
 
-Redes \textit{peer-to-peer} trocam mensagens para definir qual a versão ``correta''
+Redes P2P trocam mensagens para definir qual a versão ``correta''
 -- muitas vezes subjetiva -- de um pacote, dado ou informação. Com o advento
 da internet, milhões de novas máquinas começaram a processar, enviar e
 receber esses pacotes/informações a todo momento. Isso, na época, foi um
 grande problema relacionado à descoberta e busca de recursos entre os
-nodos, saber onde o recurso ou arquivo estava para fazer o upload ou
-download \cite{ripeanu2001}.
+nodos, saber onde o recurso ou arquivo estava para fazer o \textit{upload} ou
+\textit{download} \cite{ripeanu2001}.
 
 Naquela época, muitas residências tinham altas -- para a época -- taxas de
-download, mas baixíssimas taxas de upload. Fazer todas essas máquinas,
+\textit{download}, mas baixíssimas taxas de \textit{upload}. Fazer todas essas máquinas,
 algumas vezes rápidas, outras lentas, responderem requisições teria uma
 latência e velocidade muito inferior a simplesmente um \textit{data center} com
-links dedicados de alta velocidade, capazes de responder milhares de
+\textit{links} dedicados de alta velocidade, capazes de responder milhares de
 clientes passivos \cite{saroiu2002}.
 
 Somado a isso, os computadores pessoais não precisavam de IP público
@@ -47,7 +45,7 @@ seus primeiros anos. Entretanto, no final da década de 1990, uma nova
 tendência surgiu: a explosão de mídias digitais, impulsionada pela
 popularização dos arquivos de áudio em MP3. A procura e compartilhamento de
 músicas se espalhou e trouxe consigo um aumento no número de bytes
-trafegados. A rede não estava mais apenas baixando e fazendo upload de HTML
+trafegados. A rede não estava mais apenas baixando e fazendo \textit{upload} de HTML
 e arquivos de textos de poucos kbytes, os arquivos de músicas elevaram esse
 patamar para os megabytes, causando a explosão das contas das
 infraestruturas dos servidores centrais \cite{saroiu2002}. Para ilustrar
@@ -62,14 +60,14 @@ O volume de dados massivo forçava os servidores centrais a um limite o
 qual eles não eram capazes de suportar sem encarecer demais o serviço. A
 centralização do estado e dos recursos fez com que a disponibilidade de
 todo o sistema ficasse refém do servidor central, um único ponto de falha
-(\textit{Single Point of Failure}, ou SPOF) \cite{tanenbaumvansteen2007}. Isso gerou
+(\textit{Single Point of Failure}, SPOF) \cite{tanenbaumvansteen2007}. Isso gerou
 \textit{flash crowds} (picos de tráfego) que derrubaram servidores inteiros por
 exaustão de CPU, indisponibilizando o serviço para todos os usuários
 \cite{padmanabhan2002}.
 
 Os pontos negativos do modelo cliente-servidor vieram à tona, escalabilidade,
 disponibilidade, custo e manutenção eram apenas alguns deles. A crise criou
-o cenário perfeito para o ressurgimento das redes \textit{Peer-to-peer}, que
+o cenário perfeito para o ressurgimento das redes P2P, que
 reemergiam como uma alternativa viável e escalável para o problema, em 1999
 surge o Napster.
 
@@ -78,7 +76,7 @@ surge o Napster.
 Criado em 1999 por Shawn Fanning e Sean Parker, o Napster como solução de
 software provou a viabilidade de uma implementação P2P em larga escala
 \cite{saroiu2002}. Sua implementação foi realizada para resolver um
-problema comum da época: a dificuldade de baixar arquivos mp3, como
+problema comum da época: a dificuldade de baixar arquivos MP3, como
 músicas, de sites estáticos ou canais de IRC da época.
 
 O Napster resolveu o gargalo financeiro e o de largura de banda do modelo
@@ -106,7 +104,7 @@ usuário procurava por uma música, pelo nome, por exemplo, essa pesquisa era
 convertida em uma \textit{query} e enviada para o servidor central. O servidor
 pesquisava em suas tabelas pelo índice e retornava uma lista contando IPs
 de usuários que estavam provendo aquele conteúdo e suas velocidades de
-conexão (upload e download). Assim que o usuário escolhia a fonte, a
+conexão (\textit{upload} e \textit{download}). Assim que o usuário escolhia a fonte, a
 conexão entre ele e o servidor central acabava e começava a conexão TCP
 direta entre os nodos/\textit{peers}. O arquivo requerido pelo usuário consumidor
 era, então, enviado do usuário provedor para o seu computador. Embora o
@@ -117,10 +115,9 @@ finalizaram as operações do Napster em 2001:
     \item Caso a infraestrutura dos servidores centrais, detentores das
     tabelas de índices, fosse derrubada, toda a rede como um todo parava de
     funcionar. Algo análogo a um motorista em uma cidade desconhecida com
-    GPS desligado. Os servidores centrais eram o novo ponto de falha única
-    (SPOF -- \textit{Single point of failure}) do sistema \cite{tanenbaumvansteen2007};
+    GPS desligado. Os servidores centrais eram o novo SPOF do sistema \cite{tanenbaumvansteen2007};
 
-    \item Esse ponto único de falha foi justamente o foco principal do
+    \item Esse SPOF foi justamente o foco principal do
     ataque contra o Napster realizado por cortes e juízes americanos, que
     definiram a derrubada desses servidores. Com os servidores fora do ar,
     a rede perdia o seu propósito.
@@ -137,7 +134,7 @@ mensagens, não existia servidor central nem tabela de índice. Quando um
 \textit{peer} quer um arquivo, ele envia mensagens diretamente para seus nodos
 vizinhos, que fazem o mesmo, consecutivamente, até o nodo detentor do
 arquivo ser encontrado. Uma vez encontrado, uma conexão direta é
-estabelecida entre ambos para upload ou download do arquivo, a depender da
+estabelecida entre ambos para \textit{upload} ou \textit{download} do arquivo, a depender da
 ponta. O claro gargalo é o \textit{flooding}, ou inundação, de mensagens na rede,
 gerando um tráfego exponencial $O(d^k)$, onde $d$ é o número de conexões e
 $k$ o TTL. Em uma rede com milhões de nós a internet dos usuários poderia
@@ -158,17 +155,17 @@ criando-se um caminho muito mais direto até achar a casa correta.
 
 As redes P2P de terceira geração, criadas por Bram Cohen em 2001, foram
 popularizadas por clientes de soluções como utorrent \cite{cohen2003}. O
-bittorrent revolucionou a transferência de dados ao abandonar o modelo
+BitTorrent revolucionou a transferência de dados ao abandonar o modelo
 vigente, o qual enviava arquivos inteiros de um nodo a outro. A
 fragmentação em blocos, ou \textit{pieces}, é definida pela divisão em pequenos
-blocos, um usuário não precisa esperar o download terminar para começar a
+blocos, um usuário não precisa esperar o \textit{download} terminar para começar a
 enviar dados. Enquanto baixa o bloco B de usuário 1, envia o bloco A que já
 detém para o usuário 2.
 
-A verdadeira descentralização do bittorrent veio à tona somente com o
-surgimento das DHTs, ou \textit{distributed hash tables}, em especial o protocolo
+A verdadeira descentralização do BitTorrent veio à tona somente com o
+surgimento das \textit{Distributed Hash Tables} (DHTs), em especial o protocolo
 Kademlia \cite{maymounkovmazieres2002}, que permitiu a operação sem
-rastreamento do bittorrent. Em vez de depender de super nós ou inundações
+rastreamento do BitTorrent. Em vez de depender de super nós ou inundações
 cegas, o Kademlia organiza a rede atribuindo um identificador numérico
 único (\textit{hash} de 160 bits) tanto para os nós quanto para os arquivos. A
 localização de um dado é feita calculando uma ``distância lógica''
@@ -189,7 +186,7 @@ saltos de mensagens, eliminando completamente a tempestade de tráfego
 
 \section{Sincronização de Estado Mutável em Tempo Real}
 
-As \textit{distributed hash tables} na terceira geração das redes P2P foram um
+As DHTs na terceira geração das redes P2P foram um
 incontestável sucesso. A distribuição massiva de dados descentralizados em
 blocos entre múltiplos milhões de usuários foi alcançada depois de
 inúmeros avanços e superações de problemas relacionados a hardware, SO e
@@ -205,13 +202,13 @@ modelo mental chamado de \textit{Single-Writer / Multi-Reader} (SWMR), ou seja, 
 escritor e múltiplos leitores. Um arquivo MP3, por exemplo, é escrito pelo usuário que
 o possui, e todos os outros usuários apenas leem esse arquivo, a rede P2P precisa resolver
 apenas o problema da distribuição eficiente de leitura (\textit{Multi-Reader}). No início dos anos 2000,
-grandes empresas, como a Google, desenvolveram aplicações web colaborativas, os quais não
+grandes empresas, como a Google, desenvolveram aplicações \textit{web} colaborativas, os quais não
 poderiam ser regidos pelo modelo SWMR, pois múltiplos usuários poderiam alterar o mesmo dado
 ao mesmo tempo. Esses editores operavam sob o modelo \textit{Multi-Writer / Multi-Reader} (MWMR).
 
 A Web 2.0 precisou, então, resolver o problema da edição colaborativa em tempo real no fim dos
 anos 2000, impulsionada pelo Google Docs e Etherpad. A indústria respondeu adotando o paradigma
-\textit{Operational Transformation}, OT \cite{ellisgibbs1989}. Em vez de enviar um dado por inteiro, o OT envia apenas as operações
+\textit{Operational Transformation} (OT) \cite{ellisgibbs1989}. Em vez de enviar um dado por inteiro, o OT envia apenas as operações
 realizadas sobre o dado. Quando elas ocorrem concorrentemente, o OT passa as operações por uma função
 matemática de transformação $T(O_1,O_2)$, que ajusta as posições e índices da segunda operação para que ela
 faça sentido com base no fato de que $O_1$ já existia \cite{sunellis1998}.
@@ -280,8 +277,7 @@ estar alterando outros dados paralelamente. A latência e a ordenação dos
 fatos podem levar nodos distintos a terem versões diferentes da realidade,
 o que pode ser contornado com a reintrodução de um servidor central
 \cite{tanenbaumvansteen2007}. O problema é o custo com isso
-atrelado, isto é, a reintrodução, também, de um ponto único de falha
-(\textit{Single Point of Failure}).
+atrelado, isto é, a reintrodução, também, de um SPOF.
 
 Os relógios lógicos vistos anteriormente permitem identificar a ordem causal e a concorrência entre eventos, mas não resolvem
 o conflito em si. Para garantir uma consistência forte, os nodos precisariam se coordenar, por meio de consenso ou de uma
@@ -291,19 +287,19 @@ variáveis, essa espera se torna muito longa, destruindo a disponibilidade do si
 O Teorema CAP, proposto como conjectura por Eric Brewer em 2000 \cite{brewer2000} e provado formalmente por Gilbert e
 Lynch em 2002 \cite{gilbertlynch2002}, descreve o dilema da
 consistência em sistemas distribuídos. Ele afirma que é impossível para um sistema distribuído fornecer
-simultaneamente mais de duas das três garantias: consistência (C), disponibilidade (A) e tolerância a partições (P).
+simultaneamente mais de duas das três garantias: consistência (\textit{Consistency}, C), disponibilidade (\textit{Availability}, A) e tolerância a partições (\textit{Partition tolerance}, P).
 Para o caso das redes P2P, nas quais partições de rede são inevitáveis (P), a escolha, durante uma partição, é entre a consistência
 forte (C) e a disponibilidade (A) \cite{brewer2012}. A escolha de A garante a usabilidade pelo usuário, mas permite que os nodos
 divirjam temporariamente. Já a escolha de C garante o uso correto da rede, mas torna a experiência lenta
-ou indisponível. Mesmo na ausência de partições, há uma segunda troca, entre latência (L) e consistência (C), formalizada
+ou indisponível. Mesmo na ausência de partições, há uma segunda troca, entre latência (\textit{Latency}, L) e consistência (C), formalizada
 pelo modelo PACELC \cite{abadi2012}, que é justamente o cenário de redes P2P com latências variáveis.
 
 Em aplicações colaborativas em tempo real, costuma-se optar por AP, ou seja, a disponibilidade e tolerância a partições. Para lidar
-com a consistência, adota-se a consistência eventual (EC), que garante que todos os nodos eventualmente convergirão para o mesmo
-estado final, desde que não haja novas atualizações \cite{vogels2009}. A consistência eventual forte (SEC) vai além: quaisquer
+com a consistência, adota-se a consistência eventual (\textit{Eventual Consistency}, EC), que garante que todos os nodos eventualmente convergirão para o mesmo
+estado final, desde que não haja novas atualizações \cite{vogels2009}. A SEC vai além: quaisquer
 réplicas que tenham recebido o mesmo conjunto de atualizações estão imediatamente no mesmo estado, sem necessidade de reversões
 ou de coordenação entre os nodos \cite{shapiro2011}. Para isso, são utilizadas estruturas de
-dados específicas, como os Tipos de Dados Replicados Livres de Conflitos (CRDTs) \cite{shapiro2011}, que permitem a resolução de
+dados específicas, como os CRDTs \cite{shapiro2011}, que permitem a resolução de
 conflitos de forma descentralizada e sem a necessidade de um servidor central.
 
 \section{Estruturas de Dados para Resolução Descentralizada de Conflitos (CRDTs)}
@@ -329,8 +325,8 @@ que, por definição, é comutativo, associativo e idempotente. Além disso, cad
 nunca retroceder \cite{shapiro2011}.
 
 A ideia, porém, não surgiu do zero. Algoritmos como o WOOT \cite{oster2006}, o Treedoc \cite{preguica2009} e o Logoot \cite{weiss2009}
-já exploravam estruturas comutativas para edição colaborativa em redes P2P. Com esses padrões matemáticos, Shapiro e sua equipe propuseram, comprovaram e criaram os Tipos de Dados Replicados Livres de Conflitos (CRDTs) \cite{shapiro2011},
-provando que era possível alcançar a SEC (consistência eventual forte) em sistemas distribuídos descentralizados, sem a necessidade de um servidor central.
+já exploravam estruturas comutativas para edição colaborativa em redes P2P. Com esses padrões matemáticos, Shapiro e sua equipe propuseram, comprovaram e criaram os CRDTs \cite{shapiro2011},
+provando que era possível alcançar a SEC em sistemas distribuídos descentralizados, sem a necessidade de um servidor central.
 
 Após a proposição de Shapiro, os CRDTs viraram objeto de estudo, assim como as primeiras redes P2P. Shapiro e sua equipe definiram duas abordagens equivalentes, já que uma consegue emular a outra
 \cite{shapiro2011}, e, anos depois, uma terceira foi proposta. A primeira, os \textit{State-based} CRDTs, ou CvRDTs (\textit{Convergent Replicated
@@ -385,6 +381,6 @@ como produto para terceiros \cite{zuboff2019}. A célebre frase ``Dados são o n
 das empresas sobre esse aspecto.
 
 Ao transferir a base de dados em sua completude para o armazenamento local, o sistema confere ao usuário a verdadeira custódia da informação. No
-contexto \textit{peer-to-peer}, isso é elevado ao grau máximo de soberania: a centralização da infraestrutura é removida e a comunicação se torna direta
+contexto P2P, isso é elevado ao grau máximo de soberania: a centralização da infraestrutura é removida e a comunicação se torna direta
 entre as máquinas que detêm posse local desses dados, unificando a autonomia do armazenamento local com a topologia descentralizada de rede. Implementações
 em cima das redes P2P, voltadas à soberania de dados, incluem as \textit{blockchains} e a Web3.
