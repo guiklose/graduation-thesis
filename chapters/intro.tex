@@ -51,41 +51,38 @@ Esta seção busca formalizar os objetivos do presente trabalho.
 
 Este trabalho tem como objetivo projetar, implementar e avaliar
 experimentalmente um \textit{framework} de sincronização de estado descentralizado
-(P2P), de baixo nível e agnóstico a domínio, visando garantir a
-consistência eventual forte (\textit{Strong Eventual Consistency}, SEC) em aplicações de tempo real por meio da
-integração de CRDTs e
-ordenação lógica de eventos.
+(P2P) e agnóstico a domínio, visando garantir a
+consistência eventual forte (\textit{Strong Eventual Consistency}, SEC) em aplicações de tempo real por meio de
+CRDTs baseados em \textit{deltas} ($\delta$-CRDTs) sincronizados sobre a pilha de comunicação libp2p.
 
 \subsection{Objetivos específicos}
 
 \begin{itemize}
     \item Estudar os fundamentos teóricos de consistência em sistemas
-    distribuídos descentralizados, analisando os conceitos de SEC, CRDTs, relógios lógicos e protocolos de \textit{gossip}
-    (fofoca);
+    distribuídos descentralizados, analisando os conceitos de SEC, CRDTs (incluindo os $\delta$-CRDTs) e relógios lógicos;
 
-    \item Analisar os requisitos técnicos e desafios práticos para o
-    desenvolvimento de sistemas de alta performance em tempo real, mapeando
-    os requisitos de paralelismo, controle de concorrência, latência e
-    segurança no ciclo de vida da memória;
+    \item Analisar trabalhos relacionados à sincronização de dados com CRDTs e
+    levantar os requisitos do \textit{framework} a partir de um estudo de caso de
+    mapa colaborativo;
 
-    \item Projetar a arquitetura modular de baixo nível do \textit{framework}, definindo os fluxos de entrada e saída de rede
-    assíncrona, enquadramento (\textit{framing}) de dados, controle de concorrência
-    \textit{multi-thread} e o modelo de persistência volátil;
+    \item Projetar a arquitetura modular do \textit{framework}, definindo o modelo de
+    dados com $\delta$-CRDTs, a replicação dos dados por área com assinatura sob demanda,
+    a difusão das alterações por \textit{gossip} (fofoca), o mecanismo de \textit{anti-entropy}
+    e a persistência local em cada nó;
 
-    \item Implementar o \textit{framework} focando na
-    performance de execução, empregando mecanismos eficientes de
-    serialização de dados (\textit{zero-copy}) e estruturas de dados otimizadas
-    para manipulação concorrente;
+    \item Implementar o \textit{framework} em TypeScript, oferecendo uma interface
+    que facilite a criação de novos CRDTs e permita configurar a política de resolução
+    de conflitos de cada tipo de dado;
 
-    \item Desenvolver uma PoC funcional de tempo real que consuma as
-    interfaces expostas pelo \textit{framework},
+    \item Desenvolver uma PoC funcional de tempo real, um mapa colaborativo do campus
+    Trindade da UFSC, que consuma as interfaces expostas pelo \textit{framework},
     demonstrando na prática o comportamento dinâmico e a natureza
     agnóstica do sistema;
 
-    \item Avaliar a solução proposta por meio de testes experimentais,
-    analisando métricas de tempo de convergência de réplicas, taxa de
-    transferência de rede (\textit{payload} de \textit{gossip}), latência induzida e
-    consumo de recursos de processamento e memória;
+    \item Avaliar a solução proposta por meio de testes experimentais em múltiplas
+    máquinas, analisando o tempo de convergência das réplicas, o \textit{merge} de alterações
+    concorrentes, o volume de dados trafegados, o comportamento com nós entrando e
+    saindo da rede e a reconexão de nós desconectados;
 
     \item Documentar as limitações de design identificadas, os
     aprendizados de engenharia de software aplicados a sistemas
@@ -94,6 +91,25 @@ ordenação lógica de eventos.
 \end{itemize}
 
 \section{Escopo do trabalho}
+
+O trabalho abrange o projeto e o desenvolvimento de um \textit{framework} de sincronização
+P2P em TypeScript, executado em Node.js, que utiliza a libp2p como camada de comunicação e
+$\delta$-CRDTs como modelo de dados, além de uma PoC de mapa colaborativo que o utiliza.
+Na PoC, a área do campus Trindade da UFSC é dividida em uma grade de nove seções, e cada
+seção é sincronizada de forma independente, apenas entre as máquinas que têm interesse nela.
+Os nós da rede são máquinas que executam o \textit{framework}; os usuários acessam a aplicação
+pelo navegador, conectados a uma dessas máquinas, sem participar diretamente da rede P2P.
+
+Esta etapa do trabalho compreende a fundamentação teórica, a análise dos trabalhos
+relacionados, a definição do estudo de caso e de seus requisitos e o projeto da arquitetura
+do \textit{framework}. A implementação completa e a avaliação experimental serão realizadas
+na próxima etapa.
+
+Estão fora do escopo o controle de acesso e a autenticação de usuários, a tolerância a nós
+maliciosos (\textit{Byzantine Fault Tolerance}), a escalabilidade para milhares de nós e o
+desenvolvimento de uma aplicação de produção. O uso de navegadores como nós da rede, que
+exige \textit{relays}, WebRTC e armazenamento no navegador, é previsto como suporte secundário
+do \textit{framework}, mas não faz parte da PoC.
 
 \section{Método de pesquisa}
 
@@ -104,34 +120,31 @@ descentralizadas sem coordenação síncrona global. A abordagem adotada é
 experimental, baseada no projeto, desenvolvimento e avaliação empírica de
 uma PoC funcional.
 
-Inicialmente, será realizado um estudo teórico aprofundado a respeito das
-bases matemáticas de CRDTs (com foco em \textit{semilattices} superiores e mutações
-baseadas em delta), relógios de Lamport, relógios vetoriais e protocolos de
-\textit{gossip}. Além disso, serão revisadas as
-bibliotecas e técnicas modernas de programação de \textit{sockets} de rede
-assíncronos e de alta concorrência na linguagem de programação que será
-adotada.
+Inicialmente, foi realizado um estudo teórico a respeito da evolução das redes
+P2P, das bases matemáticas de CRDTs (com foco em semirreticulados superiores e mutações
+baseadas em \textit{deltas}) e dos relógios de Lamport e vetoriais. Em seguida, foram
+analisados trabalhos relacionados que aplicam CRDTs à sincronização de dados, e foi
+definido o estudo de caso, com o modelo de dados e os requisitos do \textit{framework}.
 
-Em seguida, será modelada e documentada a arquitetura lógica do \textit{framework}. Esse projeto envolverá o mapeamento das dependências entre
-os módulos de rede (camada de transporte), de persistência do estado da
-réplica, de ordenação lógica de eventos e de difusão de \textit{deltas}.
+A partir disso, foi modelada e documentada a arquitetura lógica do \textit{framework}. Esse
+projeto envolve o mapeamento das dependências entre os módulos de rede (libp2p), de
+persistência do estado da réplica, de descoberta das áreas, de difusão de \textit{deltas}
+e de \textit{anti-entropy}.
 
-Após a etapa de projeto arquitetural, será desenvolvido o \textit{framework} sob uma estrutura \textit{multi-thread} otimizada,
-implementando as classes e interfaces correspondentes aos CRDTs e relógios
-lógicos de forma genérica. Concomitantemente, será desenvolvida uma
-aplicação de PoC (como um simulador distribuído simples ou
-um quadro colaborativo interativo) cuja única responsabilidade será
-manipular o estado através do \textit{framework}, validando sua natureza agnóstica
-a domínio.
+Após a etapa de projeto arquitetural, será desenvolvido o \textit{framework} em TypeScript,
+implementando as classes e interfaces correspondentes aos CRDTs e ao contexto causal de
+forma genérica. Concomitantemente, será desenvolvida a PoC de mapa colaborativo,
+cuja única responsabilidade será manipular o estado através do \textit{framework}, validando
+sua natureza agnóstica a domínio.
 
-Por fim, serão conduzidos testes práticos e ensaios experimentais sob
-diferentes cenários de carga de trabalho e concorrência induzida. Esses
-ensaios buscarão caracterizar quantitativamente a performance da solução
-proposta, avaliando as métricas de tempo total de convergência do estado
-de todas as réplicas ativas, taxa de pacotes descartados por falta de
-causalidade, consumo de banda de rede (bits/segundo) e consumo de
-processador e memória RAM nos nós da rede simulada. Os resultados obtidos
-guiarão a redação das conclusões e limitações técnicas do sistema.
+Por fim, serão conduzidos testes práticos e ensaios experimentais em máquinas da UFSC,
+sob diferentes cenários de concorrência, entrada e saída de nós e desconexão. Esses
+ensaios buscarão caracterizar quantitativamente a solução proposta, avaliando o tempo
+total de convergência do estado de todas as réplicas interessadas, o resultado do
+\textit{merge} em alterações concorrentes, o volume de dados trafegados na rede e o
+consumo de processador e memória RAM nas máquinas. Bibliotecas de CRDTs existentes,
+como Yjs e Automerge, poderão ser utilizadas como base de comparação. Os resultados
+obtidos guiarão a redação das conclusões e limitações técnicas do sistema.
 
 \section{O uso de Inteligência Artificial neste trabalho}
 
@@ -176,14 +189,19 @@ informações obtidas na pesquisa foram conferidas nas fontes originais.
 \section{Organização do trabalho}
 
 Além desta introdução, o restante deste trabalho está organizado da
-seguinte forma: o capítulo de Desenvolvimento apresenta a fundamentação
-teórica sobre consistência em sistemas distribuídos descentralizados --
-CRDTs, relógios lógicos e protocolos de \textit{gossip} -- seguida
-do projeto da arquitetura modular do \textit{framework} e dos detalhes
-de sua implementação, com foco em desempenho e concorrência. Em seguida, é
-apresentada a PoC desenvolvida sobre o \textit{framework}, e
-a avaliação experimental conduzida sobre ele, caracterizando métricas de
-convergência, latência, tráfego de rede e consumo de recursos sob
-diferentes cenários de carga. Por fim, o capítulo de Conclusão retoma os
-objetivos definidos neste capítulo, discute os resultados obtidos e as
-limitações identificadas, e aponta direções para trabalhos futuros.
+seguinte forma: o Capítulo 2 apresenta a fundamentação teórica, partindo da
+evolução das redes P2P até a sincronização de estado mutável, os relógios
+lógicos, a SEC, os CRDTs e o paradigma \textit{Local-First}. O Capítulo 3
+analisa os trabalhos relacionados, que tratam da verificação formal de CRDTs,
+dos $\delta$-CRDTs e de um sistema de sincronização de arquivos P2P baseado em
+CRDTs, destacando a relação de cada um com este trabalho. O Capítulo 4
+descreve o contexto do estudo de caso, um mapa colaborativo do campus
+Trindade da UFSC, com o modelo de dados da PoC, os requisitos do
+\textit{framework} e as premissas e limitações adotadas. O Capítulo 5 apresenta
+a arquitetura do \textit{framework}, incluindo a comunicação sobre a libp2p, o
+modelo de dados com $\delta$-CRDTs, a replicação por área e os mecanismos de
+difusão e \textit{anti-entropy}, além da PoC desenvolvida sobre ele. Por fim,
+as Considerações Finais retomam os objetivos definidos neste capítulo,
+resumem o que foi realizado nesta etapa e apresentam os próximos passos,
+incluindo a implementação completa e a avaliação experimental do
+\textit{framework}.

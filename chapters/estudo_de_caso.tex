@@ -21,13 +21,13 @@ todas as máquinas devem chegar à mesma decisão. Além disso, mapas são ampla
 jogos \textit{online} (Pokémon Go). Note que, mesmo com a complexidade adicional do CRDT na parte do desenvolvimento, o usuário continua recebendo os mesmos benefícios de escalabilidade, disponibilidade e resiliência anteriores.
 
 O estudo de caso tem um contexto definido, centrado no campus Trindade da UFSC. A área de interesse é delimitada por uma \textit{bounding box} extraída do OpenStreetMap, formando um quadrado de aproximadamente 1,4 km de lado.
-Para facilitar a organização e sincronização dos dados geoespaciais, o campus foi dividido em uma grade 3x3, resultando em nove seções (A1 a C3), cada uma com cerca de 467 metros de lado. % REVISAR na próxima entrega: as frases abaixo descrevem o estado atual do protótipo (Web Mercator, assinatura apenas visual).
+Para facilitar a organização e sincronização dos dados geoespaciais, o campus foi dividido em uma grade 3x3, resultando em nove seções (A1 a C3), cada uma com cerca de 467 metros de lado.
 Essa divisão foi implementada utilizando o sistema
 de projeção Web Mercator, garantindo que as seções sejam representadas como quadrados no mapa. Quando o usuário entra em uma seção, o nó ao qual ele está conectado assina essa seção e busca as máquinas portadoras dos estados da seção.
 Atualmente, porém, a assinatura é apenas visual, e todos os \textit{pins} são sincronizados em conjunto. É importante destacar que um nó não ``representa'' uma parte do campus, mas sim escolhe de quais seções deseja receber dados, permitindo
 uma abordagem flexível e colaborativa na sincronização de informações geoespaciais. Essa implementação serve como um modelo para testar a eficácia do \textit{framework} em um cenário realista.
 
-Esse limite geográfico do campus foi escolhido por ser uma área conhecida e contida, facilitando a coleta de dados e os testes do capítulo 6. A divisão em seções permite uma melhor visualização
+Esse limite geográfico do campus foi escolhido por ser uma área conhecida e contida, facilitando a coleta de dados e os testes previstos para a próxima etapa deste trabalho. A divisão em seções permite uma melhor visualização
 por parte do leitor e de possíveis estudantes interessados em replicar o estudo de caso, além de fornecer um contexto claro para a análise das funcionalidades do \textit{framework}.
 
 O modelo dos dados a serem sincronizados na PoC contém informações sobre \textit{pins}, marcadores geoespaciais contendo metadados como longitude, latitude, seção, autor e data de criação, conforme a Tabela~\ref{tab:modelo-pin}.
@@ -55,7 +55,7 @@ O \textit{framework} deve atender requisitos funcionais e não funcionais espec�
 editar, remover e mover dados, garantindo que essas alterações sejam propagadas para todos os nós interessados naqueles dados. Quanto aos requisitos não funcionais, o \textit{framework} deve operar
 sem a necessidade de um servidor central de dados, permitindo que funcione desconectado dos outros nós, e que as alterações feitas localmente sejam sincronizadas posteriormente.
 Além disso, deve executar principalmente em computadores, como um processo comum, oferecendo suporte secundário a navegadores \textit{web} (o que difere de uma aplicação usando o \textit{framework} como interface) e ser resiliente a nós que entram e saem da rede e ao aumento do número de nós, mantendo a convergência dos dados distribuídos.
-Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá como critério de avaliação no capítulo 6, onde serão analisadas as capacidades do \textit{framework} em atender às demandas propostas.
+Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá como critério de avaliação na próxima etapa deste trabalho, na qual serão analisadas as capacidades do \textit{framework} em atender às demandas propostas.
 
 \begin{table}[htb]
     \centering
@@ -63,7 +63,7 @@ Cada um desses requisitos, listados na Tabela~\ref{tab:requisitos}, servirá com
     \label{tab:requisitos}
     \begin{tabular}{|p{0.10\textwidth}|p{0.42\textwidth}|p{0.38\textwidth}|}
         \hline
-        \textbf{ID} & \textbf{Requisito} & \textbf{Como verificar (capítulo 6)} \\ \hline
+        \textbf{ID} & \textbf{Requisito} & \textbf{Como verificar} \\ \hline
         RF01 & Criar um dado e propagá-lo aos nós interessados & T1 (convergência) \\ \hline
         RF02 & Editar um dado e propagar a alteração & T1 (convergência) e T2 (\textit{merge} com CRDT) \\ \hline
         RF03 & Remover um dado e propagar a remoção & T1 (convergência) e T2 (\textit{merge} com CRDT) \\ \hline

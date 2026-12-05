@@ -2,5 +2,94 @@
 \chapter{\lang{State of the Art and Related Work}{Estado da Arte e Trabalhos Relacionados}}
 \phantomsection
 
-% Capítulo esvaziado em 2026-12-02 para ser reescrito do zero.
-% A versão anterior está no git: git show 80b003f:chapters/estado_da_arte.tex
+Estudos em sistemas distribuídos contêm muitos desafios atrelados a diferentes áreas da computação, como redes, sistemas operacionais, bancos de dados e linguagens
+de programação. Portanto, nem sempre é simples encontrar provas concretas para problemas de consistência, disponibilidade, tolerância a falhas, escalabilidade e
+da rede em geral. Muitos ambientes de execução são imprevisíveis, e suposições incorretas sobre eles podem tornar testes e provas inválidos.
+
+O artigo de \citeonline{gomes2017} estuda a possibilidade de verificar formalmente algoritmos de replicação, pois muitos algoritmos de consistência eventual
+forte se mostraram incorretos posteriormente devido a suposições falsas sobre o ambiente de execução, principalmente sobre a rede. O objetivo do artigo é,
+justamente, produzir provas de correção verificadas por máquina para os CRDTs, modelando a rede para que essas provas valham para qualquer comportamento
+possível do ambiente. O foco
+fica nos CRDTs baseados em operações, porque todos os CRDTs conhecidos para texto e listas ordenadas são desse tipo.
+
+A rede é modelada como assíncrona e não confiável, e cada nó tem o seu histórico finito e totalmente ordenado de eventos de \textit{broadcast} e
+\textit{deliver}. As falhas são do tipo \textit{crash-stop} e não há limite no número de nós, que podem entrar e sair. A entrega causal garante que, se uma mensagem
+for entregue, as que vieram causalmente antes dela foram entregues primeiro.
+
+Cada CRDT estende o modelo de rede e prova que atende à especificação da SEC. Os CRDTs verificados no artigo são o RGA (\textit{Replicated Growable Array}),
+o OR-Set (\textit{Observed-Remove Set}) e o contador de incremento/decremento. No OR-Set, cada adição leva uma etiqueta única, e cada remoção leva as etiquetas
+que o removedor tinha observado. Adições comutam entre si, remoções também, e adição e remoção comutam quando a etiqueta adicionada não está entre as removidas.
+Nos contadores de incremento/decremento, as operações comutam sempre, então o contador converge até sem entrega causal. A lógica de adição/remoção do OR-Set
+foi a base para a construção da PoC do \textit{framework} deste trabalho, descrita nos capítulos 4 e 5.
+
+Os CRDTs baseados em operações necessitariam de uma camada extra no \textit{framework} deste trabalho para garantir a entrega causal, pois o GossipSub (protocolo de difusão da libp2p utilizado
+neste trabalho) \cite{libp2pspecs} não garante a entrega causal exigida pelo modelo do artigo. A exceção é o contador, cujas operações sempre comutam e que,
+por isso, converge independentemente da ordem de entrega.
+
+Entretanto, \citeonline{almeida2018} propõem uma abordagem que dispensa essa camada: os $\delta$-CRDTs, nos quais as réplicas aceitam atualizações mesmo desconectadas
+e, ainda assim, convergem para um resultado sincronizado, sem uma lógica de resolução de conflitos específica da aplicação. A opção escolhida como base teórica
+do artigo é a dos CRDTs baseados em estado. O modelo de sistema considera nós sem memória compartilhada, rede assíncrona, sem relógio global e sem limites de
+tempo de entrega. Mensagens podem se perder, duplicar ou chegar fora de ordem, mas não chegam corrompidas. Os nós podem falhar e se recuperar do
+armazenamento durável (cada um tem o seu próprio ID).
+
+Os delta-mutadores, ideia central do artigo, expõem uma abordagem em que, em vez de devolver o novo estado completo, o delta-mutador devolve apenas o delta,
+ou seja, um pedaço de estado com a mudança (análogo a um \texttt{git diff}, na linguagem Git). O delta é aplicado localmente por \textit{join} e, em seguida,
+propagado para a rede. Toda transição de estado é um \textit{join}, seja com um delta local, seja com um grupo de deltas recebido. O delta deve ser mínimo,
+contendo apenas o conteúdo da mudança para os outros nós. A convergência ocorre quando todos os deltas chegam a todas as réplicas, diretamente ou dentro
+de grupos. No estudo, os dois algoritmos utilizados na sincronização entre réplicas são a anti-entropia básica e a anti-entropia causal.
+
+Na anti-entropia básica, cada réplica guarda o seu estado de forma durável e um \textit{buffer} de deltas de forma volátil. Localmente, o delta é calculado
+e o \textit{join} dele ocorre no estado e no \textit{buffer}; no recebimento, o \textit{join} é realizado no estado e, no modo transitivo, também no
+\textit{buffer}, para que o delta seja repassado aos vizinhos, o que não ocorre no modo direto. Periodicamente, o grupo de deltas (ou o estado completo)
+é enviado aos vizinhos para sincronizarem, e o \textit{buffer} é esvaziado. Como o \textit{join} é comutativo, associativo e idempotente, as mensagens podem
+chegar fora de ordem ou duplicadas, a depender da rede, sem afetar a convergência, mas isso não garante a consistência causal. Para garantir a causalidade,
+os autores introduzem o intervalo de deltas, que é a junção dos deltas que uma réplica aplicou entre dois estados seus, e a condição causal de junção de deltas,
+segundo a qual uma réplica só aplica um intervalo vindo de outra se o seu estado atual já incluir o estado em que esse intervalo começou. Assim, um algoritmo que
+envia intervalos e respeita essa condição alcança exatamente os mesmos estados que um CRDT baseado em estado tradicional, garantindo consistência causal,
+e é nisso que se baseia a anti-entropia causal.
+
+No artigo, os autores também apresentam um portfólio de $\delta$-CRDTs. Entre eles, os tipos causais introduzem o \textit{dot}, um par (réplica, sequência)
+que identifica um evento de forma única, o contexto causal, que é um conjunto de \textit{dots}, e os \textit{dot stores} (DotSet, DotFun e DotMap).
+Nesses tipos, o \textit{join} descarta um \textit{dot} que a outra réplica já viu e não tem mais, o que permite representar remoções sem \textit{tombstones}.
+A partir dessa base são construídos um registrador multivalor, que preserva escritas concorrentes, o \textit{Add-Wins Set} e o \textit{Remove-Wins Set}.
+Por fim, o OR-Map é um mapa que pode embutir qualquer CRDT causal, inclusive ele mesmo, e usa um único contexto causal para todas as chaves, evitando anomalias
+quando uma chave é recriada.
+
+O artigo não apresenta avaliação experimental, e as vantagens sobre o tamanho das mensagens são demonstradas de forma analítica. Os autores concluem que
+os $\delta$-CRDTs substituem o envio do estado completo por deltas pequenos, sem perder as propriedades do \textit{join}, ou seja, a comutatividade, a
+associatividade e a idempotência. A abordagem garante consistência causal por meio dos intervalos de deltas e da condição causal de junção, e
+oferece algoritmos de anti-entropia que podem substituir os CRDTs baseados em estado tradicionais. As propriedades do \textit{join} e os tipos causais são fundamentais no contexto do \textit{framework}
+deste trabalho, cujos $\delta$-CRDTs serão utilizados para múltiplos propósitos, a depender da aplicação que o utiliza. Já a anti-entropia causal não é adotada,
+pois os tipos causais convergem mesmo com deltas fora de ordem. No desenvolvimento do trabalho, o objetivo central é uma construção
+de mais alto nível de CRDTs, facilitando a implementação de novos sistemas descentralizados.
+
+A dissertação de \citeonline{liu2021}, desenvolvida na \textit{Norwegian University of Science and Technology} (NTNU), parte do problema dos serviços de
+sincronização de arquivos mais populares, como Google Drive, OneDrive e Dropbox, que dependem de uma arquitetura centralizada. Nesses serviços, todo
+arquivo passa pelo servidor, o que adiciona latência, obriga o servidor a resolver os conflitos de edições concorrentes e o torna um gargalo e um ponto
+único de falha. O objetivo do
+trabalho é projetar um índice baseado em CRDT para rastrear arquivos e pastas, construir uma prova de conceito de um sistema de sincronização P2P
+sobre ele e analisar as políticas de resolução para cada tipo de conflito, mantendo o sistema modular para que o armazenamento e o protocolo de
+comunicação possam ser trocados.
+
+A arquitetura é dividida em quatro módulos: o índice CRDT, que faz o \textit{merge} das atualizações de forma determinística; o IO, que observa a pasta
+e executa leituras e escritas; o Peers, responsável pela comunicação; e o controlador, que recebe os eventos, envia-os ao índice e faz o \textit{broadcast}
+para os outros nós, retransmitindo também as atualizações remotas, já que nem todos os nós estão conectados entre si. Cada arquivo é representado por um
+objeto \texttt{Item}, com relógio vetorial e uma \textit{tombstone} opcional para exclusões, renomeações e movimentações. Como as \textit{tombstones} nunca podem ser apagadas, o
+índice só cresce. Quando há concorrência, a ordem é decidida pela última modificação e, em caso de empate, pelo ID do autor; a política padrão é
+\textit{last-write-wins} e, em conflitos concorrentes, um dos arquivos é renomeado para que nenhuma informação seja perdida. A ideia
+dessa separação em módulos, com armazenamento e protocolo de comunicação substituíveis, será aproveitada pelo \textit{framework} P2P deste trabalho,
+junto com os $\delta$-CRDTs vistos anteriormente.
+
+A implementação foi feita em TypeScript com Node.js, e a comunicação foi limitada ao HTTP, sem criptografia. Na
+avaliação, um teste manual com três nós fazendo alterações aleatórias verificou a convergência dos arquivos e dos índices.
+
+Como limitações, renomear e mover não foram implementados como operações próprias, gerando arquivos duplicados nesses conflitos, e não houve medição de latência, banda ou tempo de convergência. O autor conclui que um índice CRDT bem projetado permite
+resolver atualizações concorrentes de forma determinística e sem coordenação em uma rede P2P, e que a melhor política de resolução depende da intenção
+do usuário.
+
+Os $\delta$-CRDTs, como visto anteriormente, são uma evolução dos CRDTs baseados em estado,
+e a dissertação de \citeonline{liu2021} mostra que CRDTs podem ser aplicados com outras ferramentas para a sincronização
+de arquivos em uma rede P2P, servindo de inspiração para o estudo de caso e a arquitetura deste trabalho, apresentados nos próximos capítulos.
+Nenhum dos trabalhos analisados, porém, mede experimentalmente o tempo de convergência dos dados ou sincroniza apenas a parte dos dados
+que interessa a cada nó. No caso deste trabalho, o objetivo é desenvolver um \textit{framework} P2P agnóstico
+que permita que outras aplicações utilizem CRDTs para a sincronização de dados, sem a necessidade de um servidor centralizado.

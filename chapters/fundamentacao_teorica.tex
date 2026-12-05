@@ -4,7 +4,7 @@
 
 As redes P2P estão na computação como conceito e aplicações desde os
 primórdios da ARPANET. Na verdade, a própria ARPANET poderia ser descrita
-como uma rede de comunicação entre nós -- ou ``pares'' -- descentralizada
+como uma rede de comunicação entre nós descentralizados
 \cite{crocker1969}, o que se refletiu na própria criação da internet. A
 internet como é conhecida hoje é uma comunicação entre múltiplas máquinas,
 múltiplos pares, para envio e recebimento de recursos. Longe de ser uma
@@ -22,14 +22,14 @@ características das redes P2P que precisariam ser adaptadas para
 essa nova realidade.
 
 Redes P2P trocam mensagens para definir qual a versão ``correta''
--- muitas vezes subjetiva -- de um pacote, dado ou informação. Com o advento
+(muitas vezes subjetiva) de um pacote, dado ou informação. Com o advento
 da internet, milhões de novas máquinas começaram a processar, enviar e
 receber esses pacotes/informações a todo momento. Isso, na época, foi um
 grande problema relacionado à descoberta e busca de recursos entre os
 nós, saber onde o recurso ou arquivo estava para fazer o \textit{upload} ou
 \textit{download} \cite{ripeanu2001}.
 
-Naquela época, muitas residências tinham altas -- para a época -- taxas de
+Naquela época, muitas residências tinham altas (para a época) taxas de
 \textit{download}, mas baixíssimas taxas de \textit{upload}. Fazer todas essas máquinas,
 algumas vezes rápidas, outras lentas, responderem requisições teria uma
 latência e velocidade muito inferior a simplesmente um \textit{data center} com
@@ -70,8 +70,6 @@ disponibilidade, custo e manutenção eram apenas alguns deles. A crise criou
 o cenário perfeito para o ressurgimento das redes P2P, que
 reemergiam como uma alternativa viável e escalável para o problema, em 1999
 surge o Napster.
-
-\subsection{P2P de Primeira Geração: A Arquitetura Híbrida do Napster}
 
 Criado em 1999 por Shawn Fanning e Sean Parker, o Napster como solução de
 software provou a viabilidade de uma implementação P2P em larga escala
@@ -123,8 +121,6 @@ finalizaram as operações do Napster em 2001:
     a rede perdia o seu propósito.
 \end{itemize}
 
-\subsection{P2P de Segunda Geração: Descentralização Não Estruturada, \textit{Flooding} e Supernós}
-
 Após a queda do Napster, uma rede P2P de primeira geração (híbridas com
 servidor central), como ficou conhecida posteriormente, surgiram protocolos
 100\% descentralizados e não estruturados, como o Gnutella
@@ -150,8 +146,6 @@ casas de cada rua se comunicam, e elas sabem quais casas têm em suas ruas.
 No momento em que uma dessas primeiras casas avisa que conhece a casa alvo,
 a primeira casa conta diretamente o endereço dela para o envio da carta,
 criando-se um caminho muito mais direto até achar a casa correta.
-
-\subsection{P2P de Terceira Geração: Redes Estruturadas, BitTorrent e DHTs (Kademlia)}
 
 As redes P2P de terceira geração, criadas por Bram Cohen em 2001, foram
 popularizadas por clientes de soluções como utorrent \cite{cohen2003}. O
@@ -233,7 +227,8 @@ O problema de divergência de estados concorrentes descreve a incapacidade de sa
 realizado primeiro, ou se eles ocorreram simultaneamente. Soma-se a isso a ausência de um relógio global e a incapacidade de se confiar
 em um relógio local, cujo cristal de quartzo sofre desvios de frequência imprevisíveis
 em relação a outros computadores \cite{tanenbaumvansteen2007}. O relógio físico de um sistema operacional, seu \textit{timestamp}, por assim dizer,
-pode estar adiantado e, em estratégias do tipo \textit{last-write-wins}, fazer com que seu evento sobrescreva um evento posterior, cujo \textit{timestamp} era menor \cite{kleppmann2017}. Também há problemas
+pode estar adiantado e, em estratégias do tipo \textit{last-write-wins}, fazer com que seu evento sobrescreva
+um evento posterior, cujo \textit{timestamp} era menor \cite{kleppmann2017}. Também há problemas
 relacionados com a latência imprevisível da rede, impedindo precisão absoluta de milissegundos \cite{mills1991}.
 
 Uma possível solução para esse problema é pensar em causalidade, em vez de adivinhar qual evento vem primeiro.
@@ -302,8 +297,6 @@ ou de coordenação entre os nós \cite{shapiro2011}. Para isso, são utilizadas
 dados específicas, como os CRDTs \cite{shapiro2011}, que permitem a resolução de
 conflitos de forma descentralizada e sem a necessidade de um servidor central.
 
-\section{Estruturas de Dados para Resolução Descentralizada de Conflitos (CRDTs)}
-
 Lidar com divergências de estado em sistemas distribuídos sempre foi um dos principais impasses da área. No início dos anos 2000,
 essa comunidade provou o Teorema CAP \cite{brewer2000,gilbertlynch2002} e, com isso, a impossibilidade de se ter consistência
 forte, disponibilidade e tolerância a partições simultaneamente. O OT era direcionado para sistemas centralizados e quebrava em P2P \cite{oster2006},
@@ -342,10 +335,9 @@ a complexidade na camada de rede do sistema \cite{shapiro2011comprehensive}.
 
 A terceira, os \textit{Delta-State} CRDTs, surgiu anos depois como um meio termo entre as duas abordagens anteriores. Em vez de enviar o estado inteiro (um grande peso para a rede, mas alta
 resiliência de consistência) ou apenas a operação (um peso baixo para a rede, mas alta complexidade de entrega), o \textit{Delta-State} CRDT envia apenas o \textit{delta}, ou seja,
-a diferença entre o estado anterior e o estado atual. Os \textit{deltas} também são elementos do semirreticulado, podendo ser agrupados por meio de \textit{merge}
-antes do envio. Isso reduz o \textit{overhead} de largura de banda, mantendo a resiliência de consistência, pois o \textit{delta} é aplicado
-no estado local do nó pelo mesmo \textit{merge}. Ainda assim, para preservar a causalidade, é necessário um protocolo de sincronização entre os nós
-(\textit{anti-entropy}), garantindo que todos eventualmente convergirão para o mesmo estado final \cite{almeida2018}.
+a diferença entre o estado anterior e o estado atual. Isso reduz o \textit{overhead} de largura de banda, mantendo a resiliência de consistência, pois o \textit{delta} é aplicado
+no estado local do nó pelo mesmo \textit{merge}. Ainda assim, como \textit{deltas} podem se perder, é necessário um protocolo de sincronização entre os nós
+(\textit{anti-entropy}), garantindo que todos eventualmente convergirão para o mesmo estado final \cite{almeida2018}. O funcionamento dessa abordagem é detalhado no capítulo 3.
 
 Sobre essas abordagens foram construídos diversos tipos de CRDTs \cite{shapiro2011comprehensive}. Entre os mais comuns estão os contadores,
 como o G-Counter, que só pode ser incrementado, e o PN-Counter, que permite incrementos e decrementos; os registradores, como o LWW-Register
@@ -357,7 +349,7 @@ outro CRDT \cite{kleppmannberesford2017}.
 \section{O Paradigma \textit{Local-First Software} e a Soberania dos Dados}
 
 O modelo cliente-servidor é o paradigma histórico da internet há décadas. Em sua égide centralizada se consolidou o
-modelo \textit{Cloud-First}, onde o estado principal da aplicação, os dados e outras informações dos usuários residem em servidores
+modelo \textit{Cloud-First}, em que o estado principal da aplicação, os dados e outras informações dos usuários residem em servidores
 centralizados, controlados por grandes provedores (empresas, bancos, governos, entre outros) que agem como a única fonte de
 verdade daqueles dados (\textit{Single Source of Truth}). Embora esse paradigma tenha resolvido os problemas de colaboração
 em tempo real e compartilhamento de dados, ele tornou as aplicações dependentes de conectividade e latência, além de colocar em risco a
@@ -377,10 +369,11 @@ a rede é restabelecida, ainda que existam desafios em aberto.
 O paradigma \textit{Local-First} traz consigo uma discussão antiga sobre soberania de dados. No modelo estabelecido, o usuário tem, supostamente,
 controle de seus dados, mas precisa se comunicar por uma API para acessá-los, um direito temporário de acesso, em muitos casos. Caso ocorra um
 bloqueio de conta, o usuário perde o acesso, mas aqueles dados não são necessariamente deletados pelo provedor e, em incontáveis casos, são usados
-como produto para terceiros \cite{zuboff2019}. A célebre frase ``Dados são o novo petróleo'' por Clive Humby \cite{palmer2006} ilustra a visão
+como produto para terceiros \cite{zuboff2019}. A célebre frase ``Dados são o novo petróleo'' de Clive Humby \cite{palmer2006} ilustra a visão
 das empresas sobre esse aspecto.
 
 Ao transferir a base de dados em sua completude para o armazenamento local, o sistema confere ao usuário a verdadeira custódia da informação. No
 contexto P2P, isso é elevado ao grau máximo de soberania: a centralização da infraestrutura é removida e a comunicação se torna direta
-entre as máquinas que detêm posse local desses dados, unificando a autonomia do armazenamento local com a topologia descentralizada de rede. Implementações
-em cima das redes P2P, voltadas à soberania de dados, incluem as \textit{blockchains} e a Web3.
+entre as máquinas que detêm posse local desses dados, unificando a autonomia do armazenamento local com a topologia descentralizada de rede. Este trabalho
+adota parte dessa visão: cada máquina da rede mantém a sua própria cópia dos dados, continua funcionando quando desconectada das demais
+e sincroniza as alterações por meio de CRDTs, sem um servidor central, como detalhado nos próximos capítulos.
