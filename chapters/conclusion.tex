@@ -9,3 +9,12 @@
 \phantomsection
 
 
+O trabalho prevê a implementação de duas soluções de software complementares: um \textit{framework} agnóstico, modular e extensível, e uma PoC utilizando mapas para testar a sincronização. O capítulo 2 apresenta uma recapitulação histórica da arquitetura e da evolução das tecnologias usadas neste trabalho, como redes \textit{peer-to-peer}, SEC, CRDTs, relógios lógicos, estratégias de sincronização e \textit{Local-First}. O capítulo 3 é uma pesquisa por trabalhos relacionados, que visa identificar as partes não abordadas por cada um para que este trabalho possa contribuir com elas, além de trazer um exemplo prático de tecnologias semelhantes às deste trabalho (como TypeScript e Node.js) sendo usadas nesse contexto. O capítulo 4 descreve brevemente o contexto e o caso de uso focado na PoC, e é seguido diretamente pelo capítulo 5, com as explicações das tecnologias, da arquitetura e das decisões de projeto da solução.
+
+Em relação aos objetivos específicos definidos na introdução, nesta etapa foram cumpridos os de estudar os fundamentos teóricos (capítulo 2), analisar os trabalhos relacionados e levantar os requisitos a partir do estudo de caso (capítulos 3 e 4) e projetar a arquitetura do \textit{framework} (capítulo 5). Os objetivos de implementar o \textit{framework}, desenvolver a PoC, avaliar a solução experimentalmente e documentar os aprendizados obtidos com os resultados serão cumpridos na próxima etapa.
+
+Os capítulos de análise, testes experimentais e avaliação serão adicionados na próxima etapa, assim que o código da aplicação for finalizado (tanto o \textit{framework} quanto a PoC).
+
+A decisão pelos $\delta$-CRDTs foi tomada pela falta de garantias de entrega do GossipSub: eles garantem a SEC mesmo com mensagens perdidas, duplicadas ou fora de ordem. A replicação parcial por área, com assinaturas sob demanda, não aparece em nenhum dos trabalhos analisados. O projeto assume as limitações relacionadas à falta de consistência causal, mas planeja lidar com as áreas guardadas apenas em máquinas desligadas em uma implementação futura.
+
+Os próximos passos serão a finalização da implementação do \textit{framework} e da PoC, os testes T1 a T5 da Tabela~\ref{tab:requisitos}, a medição do tempo de convergência e de outras estatísticas para análise, a comparação com o Yjs e o Automerge no quesito CRDTs e a evolução do \textit{framework}, com os guardiões, a movimentação de \textit{pins} entre áreas sem duplicação e os navegadores como nós (suporte secundário).

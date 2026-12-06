@@ -1,4 +1,368 @@
 \phantomsection
-\chapter{\lang{Synchronization Engine Architecture and Development}{Arquitetura e Desenvolvimento do Motor de Sincronização}}
+\chapter{\lang{Framework Architecture}{Arquitetura do \textit{Framework}}}
 \phantomsection
 
+Neste capítulo será descrita mais profundamente a arquitetura escolhida para o \textit{framework} e para a PoC, com ênfase em suas especificidades de projeto, diferenças e limites.
+A arquitetura é baseada em três camadas: a camada de aplicação, que no estudo de caso é a PoC; a camada do \textit{framework}, que concentra a sincronização e o armazenamento; e a camada de comunicação, provida pela libp2p. O projeto foca em
+execução de nós em máquinas, como processos separados análogos a servidores, enquanto a execução em navegadores é considerada suportada, mas secundária. Cada nó executa o código
+do \textit{framework}, atuando como um \textit{servent}, um servidor que também é cliente, e a aplicação interage com o estado replicado através de uma única interface. Essa interface única fornece a flexibilidade
+de alterar o CRDT vigente sem a necessidade de modificar a interface do usuário diretamente.
+
+\section{Visão geral}
+
+O sistema tem dois níveis: uma rede P2P de máquinas e os usuários clientes. Os computadores rodam o mesmo processo Node.js, formado pelo \textit{framework}, pelo \textit{backend} da PoC e pela libp2p \cite{libp2p}. Todas as máquinas têm o mesmo papel: não há servidor central, super-nó ou nó especial. Elas guardam e sincronizam os dados das áreas do mapa. Os clientes (celulares, \textit{notebooks} etc.) abrem a interface \textit{web} servida por uma máquina e só conversam com ela, ou seja, o usuário não é um nó P2P.
+
+A unidade de sincronização é o campus da Trindade dividido em 9 seções, e cada área é uma réplica independente (um documento CRDT e um tópico GossipSub). Uma máquina só guarda e sincroniza as áreas abertas por seus usuários, até um limite a ser discutido, seguindo uma política de substituição LRU (\textit{Least Recently Used}). Essa escolha foi feita pensando em evitar que cada máquina tenha o mapa completo carregado em memória. Para a PoC não fará muita diferença em termos de memória, mas um mapa maior ou dados muito complexos em uma grande aplicação usando o \textit{framework} poderão causar degradação de memória.
+
+A contribuição do trabalho é um \textit{framework} em TypeScript, sobre a libp2p, que facilita criar $\delta$-CRDTs \cite{almeida2018} e cuida da rede, da descoberta, da difusão, da persistência e da retenção. O CRDT dos \textit{pins} é construído com o \textit{framework}, não com Yjs \cite{nicolaescu2016}, Automerge \cite{automerge} ou outra ferramenta pronta. O Yjs e o Automerge são usados apenas como comparativo entre soluções.
+
+Cada máquina tem um par de chaves Ed25519 \cite{rfc8032}, do qual é derivado o seu PeerID na libp2p \cite{libp2ppeerids}. A chave é gerada uma vez pela biblioteca criptográfica da libp2p, salva em disco como chave privada e recarregada a cada inicialização. O PeerID é usado tanto na rede quanto nos CRDTs: o Noise autentica cada conexão com essa chave \cite{libp2pnoise}, o GossipSub assina cada mensagem publicada, permitindo saber qual máquina criou cada \textit{delta} \cite{libp2pgossipsub}, e os \textit{dots} usam o PeerID como identificador da réplica. Por isso a chave precisa ser persistida: se a máquina gerasse uma chave nova a cada reinício, ela passaria a ser uma réplica diferente para os CRDTs, o contexto causal acumularia identificadores que nunca mais serão usados e a contagem de \textit{dots} recomeçaria do zero.
+
+Cada réplica tem um nome lógico, formado pelo nome da aplicação e pelo nome da réplica; na PoC, a réplica é a área do mapa, como B2. A partir desse nome são derivados o tópico GossipSub da área, que inclui uma versão para permitir mudanças futuras no formato das mensagens, e a chave usada na DHT para anunciar e buscar os provedores da área \cite{libp2pkad}. Os protocolos próprios do sistema, o de sincronização e o da DHT privada, também seguem a convenção da libp2p de identificar cada protocolo por um nome com versão. Os formatos apresentados são propostos e podem ser ajustados durante a implementação.
+
+Os identificadores utilizados pelo sistema estão resumidos na Tabela~\ref{tab:identidade}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Identidade, nomes e endereços do sistema}
+    \label{tab:identidade}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.30\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
+        \hline
+        \textbf{Item} & \textbf{Formato} & \textbf{Observação} \\ \hline
+        Identidade da máquina & Par de chaves Ed25519 e PeerID derivado dele & Gerada uma vez, salva em disco e recarregada a cada inicialização \\ \hline
+        Identificador de réplica & PeerID em texto & Usado nos \textit{dots}; pode ser compactado depois \\ \hline
+        Nome da réplica & \texttt{<aplicação>/<réplica>} & Nome lógico da réplica; na PoC, a réplica é a área (ex.: B2) \\ \hline
+        Tópico GossipSub da réplica & \texttt{<aplicação>/<réplica>/<versão>} & A versão permite mudar o formato das mensagens \\ \hline
+        Chave na DHT & CID do \textit{hash} SHA-256 do nome da réplica & Usada para anunciar e buscar os provedores da réplica \\ \hline
+        Protocolo de sincronização & \texttt{/<aplicação>/sync/<versão>} & \textit{Stream} próprio da \textit{anti-entropy} \\ \hline
+        Protocolo da DHT & \texttt{/<aplicação>/kad/<versão>} & DHT privada, separada da DHT pública do IPFS \\ \hline
+        Autor do \textit{pin} & PeerID da máquina & A identidade do usuário ainda está em aberto \\ \hline
+        Identificador do \textit{pin} & UUID v4 gerado na máquina & Chave no mapa replicado \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+\section{Componentes do \textit{framework}}
+
+Os componentes do sistema e as camadas em que se encontram são apresentados na Figura~\ref{fig:componentes}.
+
+\begin{figure}[htb]
+    \centering
+    \caption{Componentes e camadas do sistema}
+    \label{fig:componentes}
+    \begin{tikzpicture}[
+        font=\footnotesize,
+        comp/.style={draw, rounded corners=2pt, align=center, minimum width=4.4cm, minimum height=0.9cm, fill=white},
+        layer/.style={draw, thick, inner sep=6pt},
+        lbl/.style={font=\footnotesize\bfseries, anchor=north west}
+    ]
+        % PoC
+        \node[comp] (front) {\textit{Frontend} da PoC\\(mapa, grade, \textit{pins})};
+        \node[comp, right=2.4cm of front] (back) {\textit{Backend} da PoC\\(sessões, API, validação)};
+        \draw[<->, thick] (front) -- node[above]{WebSocket} (back);
+
+        % Framework (3x3)
+        \node[comp, below=1.3cm of front.south west, anchor=north west] (reg) {Registro de tipos};
+        \node[comp, right=0.3cm of reg] (ger) {Gerente de réplicas\\(uma por área)};
+        \node[comp, right=0.3cm of ger] (plug) {\textit{Plugins} de CRDT};
+        \node[comp, below=0.3cm of reg] (dif) {Difusão\\(GossipSub)};
+        \node[comp, below=0.3cm of ger] (ae) {\textit{Anti-entropy}\\(\textit{stream} próprio)};
+        \node[comp, below=0.3cm of plug] (desc) {Descoberta\\(tópicos e DHT)};
+        \node[comp, below=0.3cm of dif] (pers) {Persistência\\(estado, \textit{dots}, chave)};
+        \node[comp, below=0.3cm of ae] (ret) {Retenção (LRU)};
+        \node[comp, below=0.3cm of desc] (met) {Métricas e eventos};
+
+        % libp2p
+        \node[comp, below=1.4cm of ret, minimum width=13.8cm] (libp2p) {TCP, Noise, Yamux, Identify, Ping, mDNS/\textit{Bootstrap}, Kad-DHT (privada), GossipSub};
+
+        % Camadas
+        \node[layer, fit=(front)(back), label={[lbl]north west:PoC}, inner ysep=12pt] (Lpoc) {};
+        \node[layer, fit=(reg)(plug)(met), label={[lbl]north west:\textit{Framework}}, inner ysep=12pt] (Lfw) {};
+        \node[layer, fit=(libp2p), label={[lbl]north west:libp2p}, inner ysep=12pt] (Lnet) {};
+
+        \draw[<->, thick] (Lpoc.south) -- (Lpoc.south |- Lfw.north);
+        \draw[<->, thick] (Lfw.south) -- (Lfw.south |- Lnet.north);
+    \end{tikzpicture}
+    \fonte{Elaborado pelo autor.}
+\end{figure}
+
+O registro de tipos lista os tipos de CRDT disponíveis: tipos básicos serão implementados de forma nativa (\textit{built-in}), mas a maioria será feita pelo desenvolvedor da aplicação. A estrutura de criação dos tipos prevê um comportamento de \textit{plugins} para os CRDTs, e cada estrutura de sincronização é encaixada como uma parte externa do sistema, podendo ser removida sem debilitar o sistema como um todo.
+
+O gerente de réplicas abre, fecha e despeja réplicas, mantém a contagem de usuários interessados em cada área e aplica alterações locais e \textit{deltas} remotos. Também emite e recebe eventos de mudança na rede para nós que precisam se atualizar.
+
+Os \textit{plugins} de CRDTs definem o estado, as mutações (que, por sua vez, retornam os \textit{deltas}) e a operação de \textit{join}, que combina dois estados (ou um estado e um \textit{delta}) em um só \cite{almeida2018}. É uma das partes principais do sistema e de sua extensibilidade.
+
+A difusão publica cada \textit{delta} local no tópico da área e recebe \textit{deltas} de outras máquinas, por meio do GossipSub \cite{libp2pgossipsub,vyzovitis2020}. A entrega não é garantida, mas é rápida, e a ordem de chegada não importa: como o \textit{join} é comutativo, associativo e idempotente, fazer o \textit{merge} da mudança A com a mudança B, ou vice-versa, gera o mesmo resultado, e receber a mesma mudança duas vezes não altera o estado \cite{almeida2018}.
+
+Periodicamente, e ao abrir uma área, a \textit{anti-entropy} \cite{demers1987} compara o que cada máquina tem e troca só o que falta. Ela usa um protocolo de \textit{stream} direto entre duas máquinas interessadas.
+
+Na descoberta, as máquinas que têm dados de uma área são encontradas primeiro por seus vizinhos assinantes do tópico e, caso necessário, pela DHT \cite{maymounkovmazieres2002,libp2pkad}.
+
+A persistência guarda em disco o estado e o contexto causal de cada área, o contador de \textit{dots} e a chave da máquina. O tipo de persistência pode variar se o nó é uma máquina dedicada ou um navegador.
+
+A estratégia de retenção, como comentado anteriormente, mantém no máximo um número (a ser definido) de áreas e despeja a menos usada, sem perder as alterações que só esta máquina tem.
+
+Serão registrados os eventos de criação, alteração e deleção para a testabilidade da solução. Um módulo específico de métricas fará a medição e interpretação desses dados para análise posterior.
+
+O \textit{backend} da PoC é encarregado das sessões de usuários, da API WebSocket, da validação das alterações e da comunicação entre a API e os CRDTs. O \textit{frontend} da PoC gerenciará o mapa, as grades, os \textit{pins} e a indicação de conexão e de sincronização. O \textit{framework} não sabe nada de mapas: ele apenas conhece réplicas com nome, \textit{plugins} de CRDTs e seus tipos e interesses por áreas. Assim, ele fica reutilizável para outros tipos de dados além de mapas.
+
+\section{O sistema em uso}
+
+O cenário de uso exemplificado é composto por três máquinas (M1, M2, M3) e usuários (U1, U2...). No fim do capítulo, as operações matemáticas dentro do CRDT são discutidas em mais detalhes.
+
+Primeiro, a máquina liga, carregando a chave Ed25519 (PeerID) e abrindo o armazenamento local: estado das áreas retidas, contador de \textit{dots} etc. Inicia-se a libp2p, que escuta em TCP e descobre outras máquinas por mDNS \cite{rfc6762} (na mesma rede local) e/ou por uma lista de endereços conhecidos de algumas máquinas do ambiente de teste. Ela se conecta às máquinas descobertas e, em cada conexão, elas trocam endereços e protocolos suportados (protocolo Identify \cite{libp2pidentify}) e realizam \textit{pings} periódicos para checar se a conexão continua ativa. A máquina, então, entra na DHT privada e, para cada área retida em disco, reanuncia na DHT que é provedora dela, e espera para assinar o tópico quando um usuário a estiver consumindo. A réplica é mantida ``fria'' em disco e continua respondendo à \textit{anti-entropy} de outras máquinas que pedirem. Finalmente, o servidor \textit{web} e a API sobem para as aplicações a consumirem.
+
+O usuário abre o app e acessa a URL no seu dispositivo, M1 serve o \textit{frontend}, e o \textit{frontend} abre um WebSocket com M1. O mapa carrega com a grade e as áreas, mas nenhum dado de \textit{pin} é baixado ainda: a sincronização é feita sob demanda para evitar a sobrecarga da rede.
+
+O \textit{frontend} detecta qual área está em foco e envia um evento afirmando a abertura da área específica. O \textit{backend} da PoC repassa ao \textit{framework} o interesse na área por parte do usuário, fazendo o contador de B2 em M1 ir de 0 a 1.
+
+\begin{itemize}
+    \item Se B2 não estiver em memória, mas estiver em disco: carrega o estado em memória.
+    \item Se B2 não estiver em memória nem em disco: cria uma réplica vazia.
+\end{itemize}
+
+Então, M1 assina o tópico de B2, e o GossipSub avisa os vizinhos conectados dessa assinatura \cite{libp2pgossipsub}. Caso os vizinhos assinem B2, sincronizam com o novo nó. Se não, a DHT é responsável por achar os provedores daquela área, M1 se conecta aos provedores encontrados e o GossipSub forma a malha (\textit{mesh}) do tópico. M1 abre um \textit{stream} com um ou mais vizinhos de B2, troca os contextos causais e recebe só o que falta. Ele aplica o \textit{delta}, persiste e envia ao \textit{frontend} o \textit{snapshot} da área com a lista de \textit{pins}. A partir disso, envia os eventos de mudança. M1 termina anunciando na DHT que agora é provedor de B2. Na ocasião de ninguém ter B2, a área inicia vazia e funciona localmente, e o que for criado sincroniza quando outra máquina aparecer.
+
+Após a inicialização, U1 toca no mapa, criando um \textit{pin}. A ação é validada pelo \textit{backend}, que chama a mutação do CRDT. O \textit{plugin} gera um \textit{dot} novo e devolve o \textit{delta}, um pedaço minúsculo de estado. O \textit{framework} faz o \textit{join} do \textit{delta} no estado local, persiste a mudança, publica o novo \textit{delta} no tópico de B2 e avisa o \textit{backend}, que envia o evento de criação a todos os usuários de M1 em B2. M2 e M3 recebem o \textit{delta}, fazem o \textit{join}, persistem e avisam seus usuários, e o \textit{pin} é mostrado para U2 e U3. Caso a mensagem do GossipSub se perca para M3, a próxima rodada de \textit{anti-entropy} entre M3 e qualquer vizinho que tenha o estado atualizado a corrige: a correção não é imediata, mas acontece assim que as duas máquinas sincronizarem.
+
+Editar um \textit{pin}, inclusive movê-lo dentro da mesma área, segue o mesmo caminho: a mutação escreve um valor novo no registro do \textit{pin}, com um \textit{dot} novo, e o \textit{delta} carrega também os \textit{dots} antigos que ele substitui. Se dois usuários editam o mesmo \textit{pin} ao mesmo tempo, o resultado depende da política de conflito configurada: os dois valores podem ser mantidos e o conflito mostrado na interface, ou vence a escrita mais recente. Já a remoção gera um \textit{delta} sem conteúdo, apenas com o contexto causal, ou seja, os \textit{dots} do \textit{pin} que a máquina conhecia, e quem o recebe descarta esses \textit{dots} \cite{almeida2018}. Caso uma edição ocorra ao mesmo tempo que a remoção, a edição tem um \textit{dot} que a remoção não viu: na política \textit{add-wins}, o \textit{pin} continua existindo com o valor editado, e na \textit{remove-wins}, ele é removido.
+
+Na desconexão, M3 perde a rede e seus usuários continuam criando, editando e movendo \textit{pins} em B2 localmente; essas alterações são persistidas em disco e aguardam a reconexão para a sincronização. Os \textit{deltas} publicados por M3 nesse período não chegam a ninguém. Quando a rede volta, M3 reconecta, reassina os tópicos, e o evento de reconexão dispara a \textit{anti-entropy} em cada área aberta. M3 recebe o que perdeu e envia o que criou. Conflitos entre as alterações locais de M3 e as de outras máquinas são resolvidos pelo \textit{join}, de forma determinística e igual em todas as máquinas.
+
+O usuário saindo de uma área dispara um evento de saída, e o contador de interessados na área B2 em M1 cai. Ao chegar a 0, M1 cancela a assinatura do tópico, e assim não recebe mais os \textit{deltas} de B2 em tempo real. A réplica fica em disco, entra na fila LRU e continua anunciada na DHT enquanto retida. Se outro usuário reabrir B2 depois, M1 recarrega o estado do disco e faz a \textit{anti-entropy} para pegar o que mudou.
+
+A máquina M4 liga, descobre seus vizinhos e entra na DHT, sem nenhuma área. Quando um usuário de M4 abre uma área, ela recebe o estado completo da área (ou quase, em caso de atualizações recentes) e passa a ser provedora daquela área. A carga se espalha naturalmente entre as máquinas que têm interesse.
+
+\section{Comunicação com a libp2p}
+
+Os módulos da libp2p utilizados pelo \textit{framework}, na sua implementação em JavaScript (js-libp2p) \cite{jslibp2p}, são apresentados na Tabela~\ref{tab:libp2p}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Módulos da libp2p utilizados pelo \textit{framework}}
+    \label{tab:libp2p}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.20\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.43\textwidth}|}
+        \hline
+        \textbf{Camada} & \textbf{Módulo} & \textbf{Papel} \\ \hline
+        Transporte & \texttt{@libp2p/tcp} & Conexão direta entre máquinas \\ \hline
+        Transporte (opcional) & \texttt{@chainsafe/libp2p-quic} & QUIC, com \textit{handshake} mais rápido; usado só se o TCP for um gargalo \\ \hline
+        Segurança & \texttt{@libp2p/noise} & Criptografia e autenticação da conexão pela chave do PeerID \cite{libp2pnoise} \\ \hline
+        Multiplexação & \texttt{@libp2p/yamux} & Vários \textit{streams} lógicos em uma única conexão \cite{yamuxspec} \\ \hline
+        Identificação & \texttt{@libp2p/identify} & Troca de PeerID, endereços e protocolos suportados \cite{libp2pidentify} \\ \hline
+        Saúde da conexão & \texttt{@libp2p/ping} & Medição de latência e detecção de conexões mortas \cite{libp2pping} \\ \hline
+        Descoberta local & \texttt{@libp2p/mdns} & Encontrar máquinas na mesma rede local sem configuração \cite{libp2pmdns} \\ \hline
+        Descoberta fixa & \texttt{@libp2p/bootstrap} & Lista de endereços conhecidos, para quando o mDNS não alcança outras sub-redes \\ \hline
+        Roteamento de conteúdo & \texttt{@libp2p/kad-dht} & DHT Kademlia privada, para encontrar os provedores de uma área \cite{libp2pkad} \\ \hline
+        \textit{Pub/sub} & \texttt{@libp2p/gossipsub} & Difusão dos \textit{deltas} de cada área \cite{libp2pgossipsub} \\ \hline
+        Protocolo próprio & \texttt{/<aplicação>/sync/<versão>} & \textit{Anti-entropy} ponto a ponto entre duas máquinas \\ \hline
+        Navegadores (fora da PoC) & Circuit Relay v2, WebRTC, WebSockets, AutoNAT e DCUtR & Necessários apenas com navegadores como nós ou com NAT entre as máquinas \cite{libp2prelay,libp2pautonat,libp2pdcutr} \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+O GossipSub será usado em duas camadas, malha e fofoca \cite{libp2pgossipsub,vyzovitis2020}. Na malha (\textit{mesh}) de cada tópico, cada nó mantém conexões ``cheias'' com $D$ vizinhos do tópico e repassa a eles as mensagens inteiras, o que resulta em uma baixa latência. Os padrões do js-libp2p para $D$ são $D = 6$, $D_{lo} = 4$ e $D_{hi} = 12$, ou seja, o nó busca manter 6 vizinhos na malha, entre um mínimo de 4 e um máximo de 12. A fofoca (\textit{gossip}) tem um \textit{heartbeat} de 1 segundo, em que, a cada batimento, o nó envia a alguns vizinhos fora da malha mensagens \texttt{IHAVE} com os identificadores das mensagens recentes. Quem não as recebeu pede com \texttt{IWANT}, recuperando os dados recentes. As perdas antigas não são recuperadas, então a \textit{anti-entropy} ainda é necessária.
+
+Quando um nó assina ou cancela um tópico, ele avisa todos os vizinhos conectados. Dessa maneira, M1 sabe quais vizinhos têm interesse em B2 sem perguntar à DHT.
+
+Cada mensagem tem um identificador que, por padrão, é o autor seguido pelo número de sequência. Mensagens repetidas são descartadas por um \textit{cache} de mensagens já vistas e, de qualquer forma, o \textit{join} idempotente torna as duplicatas inofensivas. Com a política de assinatura estrita (\texttt{StrictSign}), configurada no \textit{framework}, toda mensagem é assinada pela chave do PeerID que a publicou: o receptor sabe qual máquina criou o \textit{delta}, e um vizinho intermediário não consegue forjá-lo.
+
+Ainda assim, há coisas que o GossipSub não garante, resumidas na Tabela~\ref{tab:garantias}. Por isso a escolha pelos $\delta$-CRDTs: os CRDTs baseados em operações exigiriam entrega causal e exatamente uma vez (\textit{exactly-once}) \cite{shapiro2011,gomes2017}, que o GossipSub não oferece.
+
+\begin{table}[htb]
+    \centering
+    \caption{O que o GossipSub não garante e por que a convergência se mantém}
+    \label{tab:garantias}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.52\textwidth}|}
+        \hline
+        \textbf{Sem garantia} & \textbf{Por que a convergência se mantém} \\ \hline
+        Entrega (mensagens podem se perder) & A \textit{anti-entropy} periódica e na reconexão entrega o que faltou \\ \hline
+        Ordem (mensagens podem chegar fora de ordem) & O \textit{join} é comutativo e associativo, e os tipos causais lidam até com a remoção chegando antes da criação \\ \hline
+        Exatamente uma vez (mensagens podem duplicar) & O \textit{join} é idempotente \\ \hline
+        Entrega a quem estava desconectado & A \textit{anti-entropy} na reconexão entrega o que faltou \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor, com base em \citeonline{libp2pgossipsub} e \citeonline{almeida2018}.}
+\end{table}
+
+A DHT do sistema é uma DHT Kademlia \cite{maymounkovmazieres2002} privada, criada a partir da implementação da libp2p \cite{libp2pkad} com um identificador de protocolo próprio. Assim, ela contém apenas as máquinas do sistema e fica separada da DHT pública do IPFS. Todas as máquinas atuam como servidoras da DHT, respondendo a consultas, e apenas os endereços da rede local são mantidos. A DHT é usada como um índice de provedores: quando uma máquina passa a reter uma área, ela anuncia na DHT que é provedora dela, e, quando uma máquina abre uma área sem nenhum vizinho assinante do tópico, ela busca na DHT os provedores dessa área. Os registros de provedor expiram e são reanunciados periodicamente enquanto a área estiver retida; ao despejar uma área, a máquina deixa de anunciá-la. Em redes pequenas, com todas as máquinas conectadas entre si, a DHT quase nunca será consultada, pois as assinaturas dos vizinhos já indicam quem tem cada área; ela passa a importar quando nem todas as máquinas estão conectadas com todas.
+
+A descoberta de áreas tem etapas com ordem definida. Quando um usuário abre B2, M1 verifica primeiro se algum vizinho conectado assina o tópico de B2; como o GossipSub já avisou quem assina o quê, essa verificação não tem custo de rede. Se houver algum, a \textit{anti-entropy} começa por ele. A DHT é a segunda tentativa: M1 busca nela os provedores de B2 e se conecta a até três deles, que entram na malha do tópico, e a \textit{anti-entropy} começa. Caso ninguém tenha B2, a área abre vazia, ou apenas com o que houver em disco, e M1 tenta novamente a cada ciclo de \textit{anti-entropy} e quando uma nova máquina se conecta.
+
+Uma máquina pode ter B2 em disco sem que ninguém esteja olhando a área. Nesse caso, ela continua anunciada na DHT e responde à \textit{anti-entropy} de quem pedir, mas não recebe os \textit{deltas} em tempo real. Quando alguém reabre a área, ela faz a \textit{anti-entropy} e se atualiza. Para trabalhos futuros, foram pensados ``guardiões'': K máquinas que mantêm cada área assinada mesmo sem usuários, para que não existam áreas guardadas apenas em máquinas desligadas.
+
+As mensagens poderão ter formato CBOR \cite{rfc8949} ou JSON \cite{rfc8259}. Análises futuras poderão ser feitas comparando os dois formatos de mensagens.
+
+A comunicação entre o \textit{frontend} e a máquina é feita via WebSocket, com mensagens JSON. O \textit{frontend} não precisa usar CBOR, que é utilizado apenas na comunicação entre as máquinas.
+
+\section{Modelo de dados com $\delta$-CRDTs}
+
+O modelo de CRDTs escolhido para o trabalho foram os $\delta$-CRDTs, como já comentado. Eles trafegam apenas a diferença (\textit{diff}) do estado, não exigem entrega causal, têm um tamanho de mensagem pequeno em comparação com os CRDTs baseados em estado e toleram duplicatas, perdas e desordem \cite{almeida2018}. A Tabela~\ref{tab:comparativo-crdt} mostra o comparativo.
+
+\begin{table}[htb]
+    \centering
+    \caption{Comparativo entre as famílias de CRDTs}
+    \label{tab:comparativo-crdt}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.21\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|}
+        \hline
+         & \textbf{Baseado em operações} & \textbf{Baseado em estado} & \textbf{$\delta$-CRDT} \\ \hline
+        O que trafega & A operação & O estado inteiro & Só o pedaço do estado que mudou (\textit{delta}) \\ \hline
+        Exigência da rede & Entrega causal e exatamente uma vez & Apenas que as mensagens cheguem eventualmente & Apenas que as mensagens cheguem eventualmente \\ \hline
+        Tamanho da mensagem & Pequeno & Grande & Pequeno \\ \hline
+        Duplicatas, perdas e desordem & Quebram a convergência sem uma camada extra & Toleradas & Toleradas \\ \hline
+        \textit{Merge} & Aplicar a operação & \textit{Join} & \textit{Join} \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor, com base em \citeonline{shapiro2011} e \citeonline{almeida2018}.}
+\end{table}
+
+Um novo \textit{plugin} de CRDT deve implementar apenas quatro funções:
+
+\begin{itemize}
+    \item \texttt{empty()}: representa o estado inicial da estrutura, como um mapa vazio, por exemplo;
+    \item \texttt{mutate()}: faz a alteração e devolve o \textit{delta} das mudanças; criar o \textit{pin} p1, por exemplo, devolve apenas o próprio p1;
+    \item \texttt{join(a, b)}: junta dois estados em um, como a união do mapa local com o \textit{delta} recebido;
+    \item \texttt{query()}: traduz o estado para a aplicação, como a lista de \textit{pins} a ser desenhada no mapa do usuário no \textit{frontend}.
+\end{itemize}
+
+Todo o restante é gerenciado pelo \textit{framework}, incluindo a aplicação dos \textit{deltas}, o salvamento em disco, a publicação no GossipSub, o recebimento dos \textit{deltas} de outros nós e a \textit{anti-entropy}. Essa divisão é feita justamente para auxiliar na criação de CRDTs personalizados, como \textit{plugins}. Por causa do GossipSub, o \textit{join} precisa ser comutativo, associativo e idempotente, para que qualquer bagunça da rede termine no mesmo estado.
+
+Os \textit{dots} atuam como uma forma de carimbo, que toda máquina aplica a cada mudança. Por exemplo, o \textit{dot} (M1, 5) representa o quinto carimbo da máquina M1. O \textit{dot store} (S) contém os carimbos ainda vivos, ou seja, tudo o que existe agora. O contexto causal (C) contém todos os carimbos que a máquina já viu, inclusive os de coisas que já foram apagadas \cite{almeida2018}. Se um carimbo está em C, mas não está em S, aquilo foi removido. Por isso não é preciso guardar uma \textit{tombstone} para cada coisa apagada, como fazia \citeonline{liu2021}. Ao decidir o que fica, o \textit{join} segue três regras para um carimbo vivo de um lado: ele fica, caso esteja vivo do outro lado também; se o outro lado nunca viu esse carimbo, ele é mantido, por ser novidade; e, se o outro lado viu e não o tem mais, ele é removido, pois havia sido removido do outro lado.
+
+Na PoC, cada área é um CRDT do tipo \texttt{AWMap<pinId, MVRegister<PinValue>{}>}, composto pelos identificadores dos \textit{pins} e seus valores. O AWMap é um mapa de \texttt{pinId} para o valor do \textit{pin}, e ``AW'' quer dizer que, se alguém remove e outro edita ao mesmo tempo, a edição ganha (\textit{add-wins}). O MVRegister guarda o valor do \textit{pin}: se duas pessoas editam ao mesmo tempo, ele guarda os dois valores, em vez de escolher um \cite{almeida2018}. Os casos de criação, edição e remoção dentro de uma área são tratados com essas duas regras:
+
+\begin{itemize}
+    \item Criar p1: p1 tem o valor V, com o carimbo (M1, 1);
+    \item Mover p1: p1 tem o valor V$'$, com o carimbo (M1, 2), e (M1, 1) foi visto, o que apaga o valor antigo;
+    \item Remover p1: (M1, 1) e (M1, 2) foram vistos e não há nenhum valor, o que faz todas as máquinas apagarem esses carimbos.
+\end{itemize}
+
+Resumidamente, a política escolhida para os conflitos de remoção $\times$ edição foi a \textit{add-wins} (AWMap). Para os conflitos de edição $\times$ edição, a política escolhida é a \textit{last-write-wins} (LWW): o MVRegister mantém os valores concorrentes no estado, e a função \texttt{query()} entrega à aplicação apenas o mais recente. Como os relógios físicos das máquinas não são confiáveis, a escrita mais recente é definida por um relógio lógico híbrido (\textit{Hybrid Logical Clock}, HLC), que combina a hora física com um contador de Lamport \cite{kulkarni2014,lamport1978}, e o empate é desfeito pelo identificador da máquina. Assim, todas as máquinas escolhem o mesmo vencedor, e a próxima edição do \textit{pin}, por ter visto os dois carimbos, substitui ambos. As outras políticas, \textit{remove-wins} e a exibição dos dois valores na interface, continuam disponíveis como configuração do tipo de dado.
+
+\subsection{Exemplos de \textit{merge}}
+
+Os exemplos a seguir mostram o estado de cada máquina, com os carimbos vivos (S) e o contexto causal (C), escrito como vetor de versão: \{M1: 2\} significa que a máquina viu os carimbos 1 e 2 de M1. A notação p1 $\mapsto$ \{(M1, 1): V\} indica que o \textit{pin} p1 tem o valor V, com o carimbo (M1, 1).
+
+No caso mais simples, a criação, M1 cria p1 com o carimbo (M1, 1) e publica o \textit{delta}. M2 faz o \textit{join}: o carimbo é novidade para M2, então p1 passa a existir também em M2, com o contexto \{M1: 1\}.
+
+A Tabela~\ref{tab:merge-edicao} mostra duas edições concorrentes do mesmo \textit{pin}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Edição $\times$ edição concorrentes}
+    \label{tab:merge-edicao}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.26\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|}
+        \hline
+        \textbf{Passo} & \textbf{M1} & \textbf{M2} \\ \hline
+        Estado inicial & p1 $\mapsto$ \{(M1, 1): V\}; C = \{M1: 1\} & Igual a M1 \\ \hline
+        M1 move p1 para A & p1 $\mapsto$ \{(M1, 2): A\}; C = \{M1: 2\} & -- \\ \hline
+        M2 move p1 para B, sem ver A & -- & p1 $\mapsto$ \{(M2, 1): B\}; C = \{M1: 1, M2: 1\} \\ \hline
+        Os \textit{deltas} se cruzam & p1 $\mapsto$ \{(M1, 2): A, (M2, 1): B\}; C = \{M1: 2, M2: 1\} & Igual a M1 \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+O \textit{delta} de M1 tem o contexto \{(M1, 1), (M1, 2)\}: ele apaga (M1, 1) em M2, mas não conhece (M2, 1), então o valor B sobrevive, e o mesmo vale no sentido contrário. As duas máquinas terminam com os dois valores e, pela política LWW, ambas exibem o mesmo vencedor, o de maior HLC.
+
+A Tabela~\ref{tab:merge-desordem} mostra a remoção chegando antes da criação. M1 cria p1 com o carimbo (M1, 1), M2 recebe e remove p1, e M3 recebe primeiro a remoção e só depois a criação.
+
+\begin{table}[htb]
+    \centering
+    \caption{Remoção chegando antes da criação, em M3}
+    \label{tab:merge-desordem}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.36\textwidth}|>{\raggedright\arraybackslash}p{0.32\textwidth}|>{\raggedright\arraybackslash}p{0.22\textwidth}|}
+        \hline
+        \textbf{Passo em M3} & \textbf{S} & \textbf{C} \\ \hline
+        Estado inicial & \{\} & \{\} \\ \hline
+        Recebe a remoção: S = \{\}, C = \{(M1, 1)\} & \{\} & \{(M1, 1)\} \\ \hline
+        Recebe a criação: S = \{p1 $\mapsto$ (M1, 1)\}, C = \{(M1, 1)\} & \{\}: (M1, 1) já está no contexto de M3 e não está vivo, então é descartado & \{(M1, 1)\} \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+O \textit{pin} p1 termina removido em M3, assim como em M1 e M2, sem entrega causal e sem \textit{tombstone} por elemento.
+
+No caso de remoção $\times$ edição concorrentes, M1 remove p1, com o contexto \{(M1, 1)\}, enquanto M2 move p1, gerando o carimbo novo (M2, 1). No \textit{join}, (M1, 1) é apagado dos dois lados, mas (M2, 1) não está no contexto da remoção e sobrevive. O \textit{pin} p1 continua existindo com a posição nova definida por M2 (\textit{add-wins}); com a política \textit{remove-wins}, ele seria removido.
+
+\section{Sincronização}
+
+Para os CRDTs receberem e convergirem os seus \textit{deltas} e estados, duas vias de sincronização devem funcionar corretamente: a difusão e a \textit{anti-entropy}, comparadas na Tabela~\ref{tab:difusao-ae}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Difusão e \textit{anti-entropy}}
+    \label{tab:difusao-ae}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.18\textwidth}|>{\raggedright\arraybackslash}p{0.34\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
+        \hline
+         & \textbf{Difusão} & \textbf{\textit{Anti-entropy}} \\ \hline
+        Quando & A cada alteração local & Ao abrir a área, ao reconectar e a cada T segundos \\ \hline
+        Como & Publica o \textit{delta} no tópico da área (GossipSub) & \textit{Stream} direto com um par por rodada \\ \hline
+        Latência & Baixa (milissegundos em rede local) & Até T segundos \\ \hline
+        Garante a entrega? & Não & Sim, eventualmente, enquanto houver caminho até uma máquina que tenha o dado \\ \hline
+        Custo & Pequeno por alteração & O contexto causal e a diferença entre as réplicas \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+A difusão é realizada após cada alteração e persistência local. Ela publica o \textit{delta} da mudança no tópico do GossipSub, que o envia aos interessados na rede, sem garantias de entrega. Já a \textit{anti-entropy} ocorre a cada T segundos, quando uma área é aberta ou quando uma máquina reconecta à rede. Ela realiza uma conexão direta com um par vizinho interessado no tópico e garante a entrega eventualmente. No caso de não existir um par vizinho, a máquina busca um provedor na DHT.
+
+A \textit{anti-entropy} usa um protocolo de sincronização próprio, registrado na libp2p, em que duas máquinas abrem um \textit{stream} direto entre si. Em vez de um pedido em \textit{broadcast} no tópico, ao qual todas as máquinas responderiam, cada conversa é uma rodada de \textit{anti-entropy} de uma área com um único par \cite{demers1987}, do tipo \textit{push-pull}, em que as duas máquinas enviam e recebem o que falta. A rodada é iniciada pela máquina que abriu a área, que reconectou ou cujo temporizador periódico disparou, com um vizinho aleatório assinante do tópico ou, se não houver, com um provedor encontrado na DHT. Para uma máquina nova, que ainda não tem nada, o próprio \textit{stream} envia o estado completo da área, sem esbarrar no tamanho máximo de mensagem do GossipSub.
+
+Os passos de uma rodada de \textit{anti-entropy} da área X, entre as máquinas A e B, estão na Tabela~\ref{tab:rodada-ae}.
+
+\begin{table}[H]
+    \centering
+    \caption{Rodada de \textit{anti-entropy} entre A e B}
+    \label{tab:rodada-ae}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.06\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|>{\raggedright\arraybackslash}p{0.46\textwidth}|}
+        \hline
+        \textbf{\#} & \textbf{Mensagem} & \textbf{O que acontece} \\ \hline
+        1 & A $\rightarrow$ B: contexto $C_A$ & A informa o que já viu da área X \\ \hline
+        2 & B $\rightarrow$ A: $\Delta_B$ e contexto $C_B$ & B calcula o que falta para A e envia junto com o seu contexto \\ \hline
+        3 & A $\rightarrow$ B: $\Delta_A$ & A faz o \textit{join} de $\Delta_B$, calcula o que falta para B e envia \\ \hline
+        4 & A $\rightarrow$ B: fim & B faz o \textit{join} de $\Delta_A$; as duas réplicas estão iguais \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+O \textit{delta} que B envia a A, com \textit{dot store} $S_\Delta$ e contexto $C_\Delta$, é calculado a partir do estado de B, $(S_B, C_B)$, e do contexto de A, $C_A$:
+\begin{equation}
+    S_\Delta = \{\, d \in S_B : d \notin C_A \,\}
+\end{equation}
+\begin{equation}
+    C_\Delta = C_B \setminus \left( \mathit{dots}(S_B) \cap C_A \right)
+\end{equation}
+em que $\mathit{dots}(S_B)$ é o conjunto de carimbos vivos em B. Para um carimbo $d$ vivo em A, há três casos:
+
+\begin{itemize}
+    \item $d$ está vivo em B: $d$ pertence a $\mathit{dots}(S_B) \cap C_A$, fica fora de $C_\Delta$ e A o mantém;
+    \item B removeu $d$: $d$ está em $C_B$, mas não está vivo em B, então pertence a $C_\Delta$ e A o remove;
+    \item B nunca viu $d$: $d$ fica fora de $C_\Delta$ e A o mantém.
+\end{itemize}
+
+Assim, o \textit{join} do estado de A com esse \textit{delta} produz o mesmo resultado que o \textit{join} com o estado completo de B, enviando bem menos dados.
+
+A cada rodada, A também aprende o contexto $C_B$ de B. Guardando o último contexto visto de cada par em cada área, A sabe se alguma outra máquina já possui todos os carimbos criados por A naquela área. É essa informação que permite à retenção despejar uma área sem perder alterações que só existem nessa máquina, uma ideia semelhante às confirmações (\textit{acks}) da anti-entropia causal de \citeonline{almeida2018}, mas aproveitando os contextos que já são trocados na rodada.
+
+O que cada máquina persiste, e quando, varia conforme o tipo do dado e o motivo, como mostra a Tabela~\ref{tab:persistencia}.
+
+\begin{table}[htb]
+    \centering
+    \caption{Dados persistidos por máquina}
+    \label{tab:persistencia}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.25\textwidth}|>{\raggedright\arraybackslash}p{0.27\textwidth}|>{\raggedright\arraybackslash}p{0.38\textwidth}|}
+        \hline
+        \textbf{Dado} & \textbf{Quando} & \textbf{Por quê} \\ \hline
+        Chave privada (PeerID) & Uma vez & Manter a identidade da máquina estável entre reinícios \\ \hline
+        Contador de \textit{dots} & Antes de usar o \textit{dot} & Reutilizar um \textit{dot} já publicado após um reinício geraria dois valores diferentes com o mesmo carimbo, quebrando a convergência \\ \hline
+        Estado e contexto causal de cada área retida & Após cada \textit{join} que altera o estado & Sobreviver a reinícios e desconexões \\ \hline
+        Metadados de retenção (último uso e contextos dos pares) & Junto com o estado & Aplicar a LRU e a regra de segurança do despejo \\ \hline
+        Tabela de pares e da DHT & Pelo armazenamento da libp2p & Reconectar mais rápido após um reinício \\ \hline
+    \end{tabular}
+    \fonte{Elaborado pelo autor.}
+\end{table}
+
+Os \textit{deltas} locais são persistidos antes de serem publicados na rede. Se a máquina cair entre as duas coisas, nada se perde, pois a \textit{anti-entropy} fará o papel da entrega após a reconexão.
+
+Um número definido de áreas será guardado por máquina e, se não houver espaço, a menos usada será despejada, seguindo a política LRU. Áreas abertas, com usuários, nunca são despejadas, e nunca se despeja uma área que tenha alterações que nenhuma outra máquina confirmou. Antes de despejar, a máquina tenta uma rodada de \textit{anti-entropy} com algum provedor e, se não conseguir, adia o despejo. Ao despejar, a máquina apaga a área do disco, deixa de anunciá-la na DHT e a remove da fila, liberando espaço para outra área. No teste da PoC, será usada uma retenção pequena (de 2 a 3 áreas), pois, com apenas 9 áreas no total, uma retenção maior equivaleria a guardar tudo.
+
+A solução garante a SEC por área \cite{shapiro2011}: máquinas que receberam o mesmo conjunto de \textit{deltas} têm o mesmo estado, em qualquer ordem e mesmo com duplicatas. Garante também a convergência, desde que a rede volte a ter caminho entre as máquinas que têm a área, a disponibilidade local, já que as alterações nunca esperam a rede, e a autenticidade da origem dos \textit{deltas}, pela assinatura do GossipSub, com as conexões cifradas pelo Noise.
+
+Estão fora do escopo a atomicidade entre áreas (mover um \textit{pin} entre áreas pode duplicá-lo), a consistência causal entre alterações, o controle de acesso e a autenticação de usuários, a tolerância a máquinas maliciosas (bizantinas) e a disponibilidade de áreas cujas máquinas provedoras estão todas desligadas, embora, quando elas forem ligadas, tudo volte a se sincronizar.

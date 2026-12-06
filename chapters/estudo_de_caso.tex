@@ -24,7 +24,7 @@ O estudo de caso tem um contexto definido, centrado no campus Trindade da UFSC. 
 Para facilitar a organização e sincronização dos dados geoespaciais, o campus foi dividido em uma grade 3x3, resultando em nove seções (A1 a C3), cada uma com cerca de 467 metros de lado.
 Essa divisão foi implementada utilizando o sistema
 de projeção Web Mercator, garantindo que as seções sejam representadas como quadrados no mapa. Quando o usuário entra em uma seção, o nó ao qual ele está conectado assina essa seção e busca as máquinas portadoras dos estados da seção.
-Atualmente, porém, a assinatura é apenas visual, e todos os \textit{pins} são sincronizados em conjunto. É importante destacar que um nó não ``representa'' uma parte do campus, mas sim escolhe de quais seções deseja receber dados, permitindo
+Cada seção é sincronizada de forma independente, apenas entre as máquinas interessadas nela, como detalhado no capítulo 5. É importante destacar que um nó não ``representa'' uma parte do campus, mas sim escolhe de quais seções deseja receber dados, permitindo
 uma abordagem flexível e colaborativa na sincronização de informações geoespaciais. Essa implementação serve como um modelo para testar a eficácia do \textit{framework} em um cenário realista.
 
 Esse limite geográfico do campus foi escolhido por ser uma área conhecida e contida, facilitando a coleta de dados e os testes previstos para a próxima etapa deste trabalho. A divisão em seções permite uma melhor visualização

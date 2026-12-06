@@ -23,7 +23,7 @@ Nos contadores de incremento/decremento, as operações comutam sempre, então o
 foi a base para a construção da PoC do \textit{framework} deste trabalho, descrita nos capítulos 4 e 5.
 
 Os CRDTs baseados em operações necessitariam de uma camada extra no \textit{framework} deste trabalho para garantir a entrega causal, pois o GossipSub (protocolo de difusão da libp2p utilizado
-neste trabalho) \cite{libp2pspecs} não garante a entrega causal exigida pelo modelo do artigo. A exceção é o contador, cujas operações sempre comutam e que,
+neste trabalho) \cite{libp2pgossipsub} não garante a entrega causal exigida pelo modelo do artigo. A exceção é o contador, cujas operações sempre comutam e que,
 por isso, converge independentemente da ordem de entrega.
 
 Entretanto, \citeonline{almeida2018} propõem uma abordagem que dispensa essa camada: os $\delta$-CRDTs, nos quais as réplicas aceitam atualizações mesmo desconectadas

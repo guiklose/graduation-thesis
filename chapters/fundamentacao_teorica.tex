@@ -38,7 +38,7 @@ clientes passivos \cite{saroiu2002}.
 
 Somado a isso, os computadores pessoais não precisavam de IP público
 estático, portas abertas e nem processar continuamente, garantindo a
-simplicidade do modelo no lado do cliente \cite{saltzer1984}.
+simplicidade do modelo no lado do cliente \cite{tanenbaumvansteen2007}.
 
 A adoção do modelo cliente-servidor viabilizou a difusão rápida da Web em
 seus primeiros anos. Entretanto, no final da década de 1990, uma nova
@@ -48,7 +48,7 @@ músicas se espalhou e trouxe consigo um aumento no número de bytes
 trafegados. A rede não estava mais apenas baixando e fazendo \textit{upload} de HTML
 e arquivos de textos de poucos kbytes, os arquivos de músicas elevaram esse
 patamar para os megabytes, causando a explosão das contas das
-infraestruturas dos servidores centrais \cite{saroiu2002}. Para ilustrar
+infraestruturas dos servidores centrais \cite{padmanabhan2002}. Para ilustrar
 esse gargalo de largura de banda (\textit{egress bandwidth}), em um cenário
 hipotético no qual um milhão de usuários querem baixar um HTML de 20kbytes
 o servidor precisará lidar com cerca de 20 Gigabytes de dados de saída, com
@@ -87,7 +87,7 @@ um determinado arquivo fazem essa busca pela rede até encontrar alguém o
 servindo. A partir disso, cria-se uma conexão entre os dois, onde os
 recursos computacionais de ambos são usados para o compartilhamento,
 reduzindo, e muito, o estresse das máquinas centrais dos \textit{data centers}
-\cite{adarhuberman2000}.
+\cite{saroiu2002}.
 
 Mesmo com tudo isso, o Napster ainda não era uma rede totalmente
 descentralizada. Em vez disso, atuava como uma arquitetura híbrida, ou
@@ -137,7 +137,7 @@ $k$ o TTL. Em uma rede com milhões de nós a internet dos usuários poderia
 ser consumida apenas com tráfego de terceiros.
 
 Almejando o controle do \textit{flooding}, foram introduzidos o conceito de super
-nós, uma arquitetura semi-híbrida \cite{saroiu2002,yanggarciamolina2003,liang2006}. Esses super nós faziam
+nós, uma arquitetura semi-híbrida \cite{yanggarciamolina2003,liang2006}. Esses super nós faziam
 a busca (o \textit{flooding}) entre eles, que possuíam muitos IPs dinâmicos usados
 para direcionar o fluxo otimizado da mensagem. Como exemplo, pode-se
 imaginar uma carta enviada pelos correios. Em vez de cada vizinho

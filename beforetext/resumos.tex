@@ -17,10 +17,21 @@
         alternativa a essas propostas, arquiteturas \textit{peer-to-peer} (P2P) surgiram com
         resoluções e novos desafios. Elas descentralizam o estado, para a carga não
         ficar sobrecarregada em um só nó (servidor), mas introduzem complexidades
-        relacionadas a concorrência e divergência de dados. Para avaliarmos o uso e os
-        possíveis endereçamentos de suas nuances será feito um PoC (Proof of Concept)
-        utilizando mapas para sincronização de dados entre múltiplos usuários em tempo
-        real.
+        relacionadas a concorrência e divergência de dados. Para avaliar o uso e os
+        possíveis endereçamentos de suas nuances, será feita uma prova de conceito
+        (\textit{Proof of Concept}, PoC) utilizando mapas para sincronização de dados entre múltiplos usuários em tempo
+        real. Para isso, propõe-se um \textit{framework} de sincronização P2P agnóstico a
+        domínio, desenvolvido em TypeScript sobre a libp2p, que utiliza CRDTs
+        baseados em \textit{deltas} ($\delta$-CRDTs) para garantir a consistência
+        eventual forte entre as réplicas, mesmo com a difusão sem garantias de
+        entrega do GossipSub. Na PoC, o campus Trindade da UFSC é dividido em nove
+        áreas, e cada máquina sincroniza apenas as áreas de interesse de seus
+        usuários, por meio de assinaturas sob demanda, descoberta pela DHT e
+        \textit{anti-entropy} entre pares. Esta etapa apresenta a fundamentação
+        teórica, os trabalhos relacionados, o estudo de caso e a arquitetura do
+        \textit{framework}; a implementação e a avaliação experimental, que medirá
+        o tempo de convergência e o comportamento com conflitos, entrada e saída de
+        nós e desconexões, serão realizadas na próxima etapa.
 
         \imprimirpalavraschave{Palavras-chaves}{\begin{inparaitem}[]\palavraschaveportugues\end{inparaitem}}
 
@@ -37,7 +48,32 @@
     \begin{otherlanguage*}{english}
     \begin{resumo}[Abstract]
 
-        This is the English abstract.
+        Computer network architectures have always been closely tied to the speed
+        and scalability of distributed solutions developed by professionals for
+        real-time problems. Nowadays, modern distributed systems face scalability,
+        latency and resilience limitations resulting from their dependency on
+        centralized client-server architectures. These limitations grow in real-time
+        interactive distributed systems, in which active users change states,
+        exchange and edit data that must be synchronized with the central server. As
+        an alternative to these solutions, peer-to-peer (P2P) architectures emerged,
+        bringing solutions as well as new challenges. They decentralize the state, so
+        that the load does not overwhelm a single node (the server), but they
+        introduce complexity related to concurrency and data divergence. To evaluate
+        and address these nuances, a Proof of Concept (PoC) that uses maps to
+        synchronize data between multiple users in real time will be developed. To
+        this end, a domain-agnostic P2P synchronization framework, developed in
+        TypeScript on top of libp2p, is proposed to guarantee strong eventual
+        consistency (SEC) between replicas. It uses delta-state Conflict-free
+        Replicated Data Types ($\delta$-CRDTs), which ensure a deterministic merge
+        even though GossipSub provides no delivery guarantees. In the PoC, UFSC's
+        Trindade campus is divided into nine areas, and each machine synchronizes
+        only the areas its users are interested in. This is achieved through
+        on-demand subscriptions, DHT-based discovery and anti-entropy between peers.
+        The current stage presents the theoretical background, related work, the case
+        study, the framework architecture and final considerations. The
+        implementation and the experimental evaluation, which will measure
+        convergence time and the behavior under conflicts, nodes joining and leaving,
+        and disconnections, will be carried out in the next stage.
 
         \imprimirpalavraschave{Keywords}{\begin{inparaitem}[]\palavraschaveingles\end{inparaitem}}
 

@@ -34,14 +34,21 @@ enfrentam um novo grande desafio: a sincronização de dados em tempo real.
 
 Como uma alternativa para superar essas limitações sem recorrer ao modelo
 cliente-servidor, este trabalho propõe o desenvolvimento e análise de um
-Motor de Sincronização Descentralizada para Aplicações em Tempo Real. Para
+\textit{framework} de sincronização descentralizada para aplicações em tempo real. Para
 fundamentar e resolver o conflito de divergência sem autoridade central, o
-motor utiliza estruturas de dados específicas para consistência eventual,
-como os Tipos de Dados Replicados Livres de Conflitos (\textit{Conflict-free Replicated Data Types}, CRDTs) \cite{shapiro2011}. Para
-validar e avaliar o desempenho da solução em termos de latência,
-resiliência e concorrência, é desenvolvida uma prova de conceito (\textit{Proof of Concept}, PoC)
+\textit{framework} utiliza estruturas de dados específicas para consistência eventual,
+como os Tipos de Dados Replicados Livres de Conflitos (\textit{Conflict-free Replicated Data Types}, CRDTs) \cite{shapiro2011}. O
+\textit{framework} é desenvolvido em TypeScript sobre a pilha de comunicação libp2p
+e utiliza CRDTs baseados em \textit{deltas} ($\delta$-CRDTs) \cite{almeida2018}, que
+garantem a convergência das réplicas mesmo com mensagens perdidas, duplicadas
+ou fora de ordem, comuns no protocolo de difusão utilizado, o GossipSub. Além
+disso, os dados são divididos em áreas, e cada máquina sincroniza apenas as
+áreas de interesse de seus usuários, uma replicação parcial que não aparece
+nos trabalhos relacionados analisados. Para
+validar a solução, é proposta uma prova de conceito (\textit{Proof of Concept}, PoC)
 focada na sincronização espacial de mapas interativos entre múltiplos
-usuários simultâneos.
+usuários simultâneos, cuja avaliação experimental será realizada na próxima
+etapa deste trabalho.
 
 \section{Objetivos}
 
@@ -161,7 +168,7 @@ Especificamente, a ferramenta auxiliou:
     oficiais e repositórios de código, e resumindo o funcionamento de protocolos,
     bibliotecas e ferramentas, sempre com a indicação das fontes consultadas;
 
-    \item Na revisão do texto, apontando imprecisões conceituais e técnicas,
+    \item Na revisão e desenvolvimento do texto, apontando imprecisões conceituais e técnicas,
     erros ortográficos e gramaticais e afirmações sem fonte, e sugerindo
     correções pontuais e a estruturação de capítulos e tabelas;
 
@@ -200,7 +207,8 @@ Trindade da UFSC, com o modelo de dados da PoC, os requisitos do
 \textit{framework} e as premissas e limitações adotadas. O Capítulo 5 apresenta
 a arquitetura do \textit{framework}, incluindo a comunicação sobre a libp2p, o
 modelo de dados com $\delta$-CRDTs, a replicação por área e os mecanismos de
-difusão e \textit{anti-entropy}, além da PoC desenvolvida sobre ele. Por fim,
+difusão e \textit{anti-entropy}, além da persistência, da retenção de áreas e
+das garantias e limitações da solução. Por fim,
 as Considerações Finais retomam os objetivos definidos neste capítulo,
 resumem o que foi realizado nesta etapa e apresentam os próximos passos,
 incluindo a implementação completa e a avaliação experimental do
